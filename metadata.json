@@ -1,0 +1,6 @@
+{
+  "name": "Caspian Sanat Zal",
+  "description": "Premium Bilingual B2B Industrial Piping System & Interactive 3D Configuration Platform for Caspian Sanat Zal",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

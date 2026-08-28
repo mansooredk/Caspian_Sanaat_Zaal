@@ -1,0 +1,344 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Vazirmatn:wght@100;200;300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Vazirmatn", system-ui, sans-serif;
+  --font-technical: "Space Grotesk", "Vazirmatn", sans-serif;
+  
+  --color-ind-blue-50: #f0f7ff;
+  --color-ind-blue-100: #e0effe;
+  --color-ind-blue-500: #1b4b72;
+  --color-ind-blue-600: #0f395c;
+  --color-ind-blue-700: #0a2540;
+  --color-ind-blue-900: #031424;
+  
+  --color-steel-gray-50: #fafbfc;
+  --color-steel-gray-200: #e5e8eb;
+  --color-steel-gray-500: #6b7280;
+  --color-steel-gray-700: #374151;
+  --color-steel-gray-800: #1f2937;
+  --color-steel-gray-900: #111827;
+
+  --color-ind-orange-500: #3b82b6;
+  --color-ind-orange-600: #2563eb;
+  --color-caspian-navy: #0b306f;
+  --color-caspian-blue: #3b82b6;
+}
+
+/* ========================================================================== */
+/* PHASE 1 DESIGN SYSTEM TOKENS                                              */
+/* ========================================================================== */
+
+:root {
+  /* Spacing Scale Tokens */
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-10: 40px;
+  --spacing-12: 48px;
+  --spacing-16: 64px;
+
+  /* Border Radii Tokens */
+  --radius-8: 8px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-24: 24px;
+
+  /* Shadow System Tokens */
+  --shadow-small: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-medium: 0 4px 12px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-large: 0 12px 32px rgba(15, 23, 42, 0.12), 0 4px 8px rgba(15, 23, 42, 0.06);
+
+  /* Motion Curves */
+  --ease-engineering: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-complex: 350ms;
+
+  /* Safe Area Variables */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+
+/* Safe Area Utility Helpers */
+.pt-safe { padding-top: max(1rem, var(--sat)); }
+.pb-safe { padding-bottom: max(1rem, var(--sab)); }
+.pl-safe { padding-left: max(1rem, var(--sal)); }
+.pr-safe { padding-right: max(1rem, var(--sar)); }
+
+/* Prevent horizontal overflow globally */
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+  width: 100%;
+}
+
+/* Global Typography System Fine-Tuning */
+body {
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Typography Utility Classes */
+.text-display-xl {
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.text-display {
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.text-heading-1 {
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.text-heading-2 {
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.text-heading-3 {
+  font-size: clamp(0.95rem, 1.5vw, 1.1rem);
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.text-body-lg {
+  font-size: 1.125rem;
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+.text-body {
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+.text-caption {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  font-weight: 400;
+  color: #64748B;
+}
+
+.text-label {
+  font-size: 0.875rem;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.text-btn {
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+/* Card System Classes */
+.ds-card-standard {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  box-shadow: var(--shadow-small);
+  transition: all var(--duration-normal) var(--ease-engineering);
+}
+
+.ds-card-selected {
+  background-color: #FFFFFF;
+  border: 2px solid #123F8A;
+  border-radius: 16px;
+  box-shadow: var(--shadow-medium);
+  transition: all var(--duration-normal) var(--ease-engineering);
+}
+
+.ds-card-interactive {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  box-shadow: var(--shadow-small);
+  transition: all var(--duration-normal) var(--ease-engineering);
+  cursor: pointer;
+}
+.ds-card-interactive:hover {
+  border-color: #CBD5E1;
+  box-shadow: var(--shadow-medium);
+  transform: translateY(-2px);
+}
+
+.ds-card-glass {
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 16px;
+  box-shadow: var(--shadow-medium);
+}
+
+.ds-card-summary {
+  background-color: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  box-shadow: var(--shadow-small);
+}
+
+.ds-card-engineering {
+  background-color: #0F172A;
+  color: #F8FAFC;
+  border: 1px solid #1E293B;
+  border-radius: 16px;
+  box-shadow: var(--shadow-large);
+}
+
+/* Icon System Standard Classes */
+.ds-icon-16 { width: 16px; height: 16px; min-width: 16px; }
+.ds-icon-20 { width: 20px; height: 20px; min-width: 20px; }
+.ds-icon-24 { width: 24px; height: 24px; min-width: 24px; }
+.ds-icon-32 { width: 32px; height: 32px; min-width: 32px; }
+.ds-icon-40 { width: 40px; height: 40px; min-width: 40px; }
+
+/* Engineering blue grid pattern background */
+.engineering-grid {
+  background-image: 
+    linear-gradient(rgba(11, 48, 111, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(11, 48, 111, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+/* Technical diagonal design elements */
+.draft-line {
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(59, 130, 182, 0.1),
+    rgba(59, 130, 182, 0.1) 10px,
+    transparent 10px,
+    transparent 20px
+  );
+}
+
+/* Set dynamic font rendering with proper font-family overrides for English and Persian */
+.lang-en,
+.lang-en *:not(.font-mono):not([class*="font-mono"]) {
+  font-family: "Inter", system-ui, sans-serif !important;
+  letter-spacing: -0.011em;
+}
+
+.lang-fa, 
+.lang-fa *:not(.font-mono):not([class*="font-mono"]) {
+  font-family: "Vazirmatn", system-ui, sans-serif !important;
+  letter-spacing: normal !important;
+}
+
+.title-tech {
+  font-family: "Space Grotesk", "Vazirmatn", sans-serif;
+}
+
+/* Ensure that title-tech respects Inter for English */
+.lang-en .title-tech,
+.lang-en [class*="title-tech"] {
+  font-family: "Inter", system-ui, sans-serif !important;
+}
+
+/* Correct line-height issues with English fonts */
+.lang-en p, .lang-en span, .lang-en div, .lang-en label, .lang-en li, .lang-en a, .lang-en td, .lang-en input, .lang-en textarea, .lang-en select {
+  line-height: 1.5;
+}
+
+.lang-en h1, .lang-en h2, .lang-en h3, .lang-en h4, .lang-en h5, .lang-en h6 {
+  line-height: 1.25;
+  font-weight: 600 !important; /* Inter SemiBold for headings */
+}
+
+.lang-en button, .lang-en .btn {
+  font-weight: 500 !important; /* Inter Medium for buttons */
+}
+
+/* Correct line-height issues with Persian fonts and ensure beautiful weights */
+.lang-fa p, .lang-fa span, .lang-fa div, .lang-fa label, .lang-fa li, .lang-fa a, .lang-fa td, .lang-fa input, .lang-fa textarea, .lang-fa select {
+  line-height: 1.625;
+}
+
+.lang-fa h1, .lang-fa h2, .lang-fa h3, .lang-fa h4, .lang-fa h5, .lang-fa h6 {
+  line-height: 1.4;
+  font-weight: 600 !important; /* Vazirmatn SemiBold for headings as requested */
+}
+
+.lang-fa button, .lang-fa .btn {
+  font-weight: 500 !important; /* Vazirmatn Medium for buttons as requested */
+}
+
+/* Custom scrollbar matching sleek industrial steel theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Phase 1 Animations: Enterprise Motion Language */
+@keyframes fadeInSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInSlideUp var(--duration-normal) var(--ease-engineering) forwards;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.01); }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 3s var(--ease-engineering) infinite;
+}
+
+/* Touch Target Minimum Enforcement on Mobile */
+@media (max-width: 768px) {
+  button, input, select, a.btn {
+    min-height: 48px;
+  }
+}
+
+/* Reduced motion accessibility override */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

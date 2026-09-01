@@ -843,21 +843,23 @@ export default function AIEngineeringAssistant({
       </div>
 
       {/* ------------------------------------------------------------------ */}
-      {/* STANDARD EXPLANATION MODAL                                         */}
-      {/* ------------------------------------------------------------------ */}
+      {/* STANDARD EXPLANATION MODAL */}
       {selectedStandard && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full border border-[#DCE6F3] p-5 space-y-4 shadow-2xl animate-fade-in relative">
+          <div 
+            dir={isFa ? 'rtl' : 'ltr'}
+            className="bg-white rounded-2xl max-w-md w-full border border-[#DCE6F3] p-5 space-y-4 shadow-2xl animate-fade-in relative text-start"
+          >
             
             {/* Header */}
             <div className="flex items-start justify-between border-b border-[#DCE6F3] pb-3">
-              <div className="flex items-center gap-2">
-                <Award className="w-5 h-5 text-emerald-600" />
-                <div>
+              <div className="flex items-center gap-2 min-w-0">
+                <Award className="w-5 h-5 text-emerald-600 shrink-0" />
+                <div className="min-w-0">
                   <h4 className="text-sm font-black text-[#123D82] font-mono">
                     {selectedStandard.code}
                   </h4>
-                  <p className="text-[11px] text-slate-500 font-bold">
+                  <p className="text-[11px] text-slate-500 font-bold truncate">
                     {isFa ? selectedStandard.titleFa : selectedStandard.titleEn}
                   </p>
                 </div>
@@ -866,7 +868,8 @@ export default function AIEngineeringAssistant({
               <button
                 type="button"
                 onClick={() => setSelectedStandard(null)}
-                className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition cursor-pointer"
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition cursor-pointer flex items-center justify-center shrink-0"
+                aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -874,7 +877,7 @@ export default function AIEngineeringAssistant({
 
             {/* Content */}
             <div className="space-y-3 text-xs leading-relaxed text-slate-700">
-              <div className="bg-[#F8FAFD] p-3 rounded-xl border border-[#DCE6F3]">
+              <div className="bg-[#F8FAFD] p-3.5 rounded-xl border border-[#DCE6F3]">
                 <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
                   {isFa ? 'خلاصه استاندارد:' : 'Standard Description:'}
                 </span>
@@ -883,7 +886,7 @@ export default function AIEngineeringAssistant({
                 </p>
               </div>
 
-              <div className="bg-emerald-50/80 p-3 rounded-xl border border-emerald-200/80 text-emerald-900">
+              <div className="bg-emerald-50/80 p-3.5 rounded-xl border border-emerald-200/80 text-emerald-900">
                 <span className="text-[10px] font-bold text-emerald-700 uppercase block mb-1">
                   {isFa ? 'دامنه و تطابق:' : 'Scope & Compliance:'}
                 </span>
@@ -898,7 +901,7 @@ export default function AIEngineeringAssistant({
               <button
                 type="button"
                 onClick={() => setSelectedStandard(null)}
-                className="px-4 py-1.5 bg-[#123D82] text-white text-xs font-bold rounded-xl hover:bg-[#0f326b] transition cursor-pointer"
+                className="min-h-[38px] px-4 py-2 bg-[#123D82] hover:bg-[#0f326b] active:bg-[#0b244d] text-white text-xs font-bold rounded-xl transition cursor-pointer"
               >
                 {isFa ? 'متوجه شدم' : 'Close Details'}
               </button>

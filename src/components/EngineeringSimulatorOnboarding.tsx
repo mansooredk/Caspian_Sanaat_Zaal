@@ -71,20 +71,20 @@ export default function EngineeringSimulatorOnboarding({
 
   return (
     <div 
-      className="w-full h-screen max-h-screen bg-[#F8FAFC] flex flex-col text-slate-900 font-sans select-none overflow-hidden"
+      className="w-full min-h-[100dvh] bg-[#F8FAFC] flex flex-col text-slate-900 font-sans select-none overflow-y-auto"
       dir={isFa ? 'rtl' : 'ltr'}
     >
       {/* 1. Slim Header */}
       <header className="h-14 sm:h-16 bg-white border-b border-slate-200/90 px-4 sm:px-8 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-mono font-black text-xs shadow-2xs">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-mono font-black text-xs shadow-2xs shrink-0">
             CSZ
           </div>
-          <div>
-            <div className="text-[10.5px] font-mono font-bold text-slate-500 uppercase tracking-wider">
+          <div className="min-w-0">
+            <div className="text-[10px] sm:text-[10.5px] font-mono font-bold text-slate-500 uppercase tracking-wider truncate">
               {isFa ? 'کاسپین صنعت زال' : 'Caspian Sanat Zal'}
             </div>
-            <div className="text-xs font-bold text-slate-900 leading-tight">
+            <div className="text-[11.5px] sm:text-xs font-bold text-slate-900 leading-tight truncate">
               {isFa ? 'دستیار مهندسی پایپینگ' : 'Piping Engineering Assistant'}
             </div>
           </div>
@@ -93,7 +93,7 @@ export default function EngineeringSimulatorOnboarding({
         {onExit && (
           <button
             onClick={onExit}
-            className="h-8.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer"
+            className="h-8.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 text-slate-700 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer shrink-0"
             title={isFa ? 'خروج' : 'Exit'}
           >
             <X className="w-3.5 h-3.5 text-slate-500" />
@@ -102,9 +102,9 @@ export default function EngineeringSimulatorOnboarding({
         )}
       </header>
 
-      {/* 2. Focused Main Card (0 Scroll, fits 100vh) */}
-      <main className="flex-1 flex flex-col justify-center items-center px-4 sm:px-6 py-4">
-        <div className="w-full max-w-xl bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-6">
+      {/* 2. Focused Main Card (Smoothly responsive across all devices) */}
+      <main className="flex-1 flex flex-col justify-center items-center px-3.5 sm:px-6 py-4 sm:py-6">
+        <div className="w-full max-w-xl bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-8 shadow-[0_4px_20px_rgba(15,23,42,0.04)] space-y-5 sm:space-y-6 my-auto">
           
           {/* Header & Title */}
           <div className="text-center space-y-3">

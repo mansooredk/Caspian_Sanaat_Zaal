@@ -2084,54 +2084,54 @@ export default function EngineeringConfigurator({
 
       {/* REGION 1: COMPACT ENGINEERING PROGRESS HEADER (ONLY FOR SIMULATOR QUESTIONS, NOT ON FINAL RESULT PAGE) */}
       {activeStep !== 5 && (
-        <header className="h-[74px] min-h-[74px] max-h-[74px] bg-white border-b border-[#D8E3F0] px-4 sm:px-8 flex items-center justify-between shrink-0 z-20 shadow-2xs select-none">
+        <header className="h-[52px] sm:h-[74px] min-h-[52px] sm:min-h-[74px] bg-white border-b border-[#D8E3F0] px-3 sm:px-6 md:px-8 flex items-center justify-between gap-2 sm:gap-4 shrink-0 z-20 shadow-2xs select-none">
           {/* Left: Brand Logo + Workspace Title */}
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <img 
               src="/src/assets/images/caspian_brand_logo_1784761818058.jpg" 
               alt="Caspian Sanat Zal" 
-              className="w-8 h-8 rounded-xl object-contain bg-white border border-[#D8E3F0] p-0.5 shrink-0 shadow-2xs" 
+              className="w-6.5 h-6.5 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl object-contain bg-white border border-[#D8E3F0] p-0.5 shrink-0 shadow-2xs" 
               referrerPolicy="no-referrer"
             />
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-black tracking-tight text-[#123F8A] leading-none">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <h2 className="text-xs sm:text-base font-black tracking-tight text-[#123F8A] leading-none truncate">
                   {isFa ? 'شبیه‌ساز مهندسی' : 'Engineering Simulator'}
                 </h2>
-                <span className="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold bg-[#123F8A]/10 text-[#123F8A] border border-[#123F8A]/20">
+                <span className="hidden md:inline-block px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold bg-[#123F8A]/10 text-[#123F8A] border border-[#123F8A]/20">
                   #CSZ-24081
                 </span>
               </div>
-              <span className="text-[10px] font-mono text-slate-500 block mt-0.5">
+              <span className="text-[9px] sm:text-[10px] font-mono text-slate-500 block mt-0.5 truncate max-w-[90px] sm:max-w-none">
                 {getProjectName()}
               </span>
             </div>
           </div>
 
           {/* Center: Engineering Progress Navigation Bar */}
-          <div className="flex flex-col items-center justify-center gap-1.5 px-4 max-w-[440px] w-full mx-auto">
+          <div className="flex flex-col items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-4 max-w-[440px] w-full min-w-0 mx-auto">
             {/* Top Line: Step Title, Estimated Time, Step Indicator */}
-            <div className="w-full flex items-center justify-between gap-3 text-xs">
+            <div className="w-full flex items-center justify-between gap-2 text-xs">
               {/* Step Title */}
-              <span className="font-extrabold text-[#123F8A] text-xs sm:text-[13px] truncate">
+              <span className="font-extrabold text-[#123F8A] text-[11px] sm:text-[13px] truncate">
                 {getStepShortTitle(currentQuestion, isFa)}
               </span>
 
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                 {/* Estimated Completion Time */}
-                <span className="text-[11px] font-mono text-slate-500 flex items-center gap-1">
+                <span className="hidden sm:flex text-[11px] font-mono text-slate-500 items-center gap-1">
                   <Clock className="w-3 h-3 text-slate-400" />
                   <span>{isFa ? 'حدود ۳ دقیقه' : '~3 min'}</span>
                 </span>
 
                 {/* Step Indicator */}
-                <span className="text-[11px] font-mono font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200/80">
-                  {isFa ? `مرحله ${currentQuestion} از ۷` : `Step ${currentQuestion} of 7`}
+                <span className="text-[10px] sm:text-[11px] font-mono font-bold text-slate-600 bg-slate-100 px-1.5 sm:px-2 py-0.5 rounded-full border border-slate-200/80">
+                  {isFa ? `${currentQuestion}/۷` : `${currentQuestion}/7`}
                 </span>
               </div>
             </div>
 
-            {/* 4px Thin Engineering Progress Bar */}
+            {/* 3px Thin Engineering Progress Bar */}
             <div className="w-full h-1 bg-slate-200 rounded-full overflow-hidden">
               <div 
                 className="h-full bg-[#123F8A] rounded-full transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
@@ -2144,7 +2144,7 @@ export default function EngineeringConfigurator({
           <div className="shrink-0 flex items-center gap-2">
             <button
               onClick={() => setConfirmExitModalOpen(true)}
-              className="h-8.5 px-3 rounded-lg bg-[#F8FAFD] hover:bg-[#EBF3FA] border border-[#D8E3F0] text-slate-700 hover:text-[#123F8A] font-bold text-xs font-mono flex items-center gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs"
+              className="h-7.5 sm:h-8.5 px-2 sm:px-3 rounded-lg bg-[#F8FAFD] hover:bg-[#EBF3FA] border border-[#D8E3F0] text-slate-700 hover:text-[#123F8A] font-bold text-xs font-mono flex items-center gap-1 sm:gap-1.5 transition cursor-pointer active:scale-95 shadow-2xs"
               title={isFa ? 'خروج از محیط پیکربندی' : 'Exit Workspace'}
             >
               <X className="w-3.5 h-3.5 text-[#123F8A]" />
@@ -2279,7 +2279,7 @@ export default function EngineeringConfigurator({
                         >
                           {/* QUESTION 1: INDUSTRY */}
                           {currentQuestion === 1 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                               {getIndustryOptions(isFa).map((item, idx) => (
                                 <EngineeringSelectionCard
                                   key={`q1-industry-${item.id}`}
@@ -2307,7 +2307,7 @@ export default function EngineeringConfigurator({
 
                           {/* QUESTION 2: APPLICATION & FLUID */}
                           {currentQuestion === 2 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                               {getApplicationOptions(selectedIndustry, isFa).map((item, idx) => (
                                 <EngineeringSelectionCard
                                   key={`q2-pipetype-${item.id}`}
@@ -2335,7 +2335,7 @@ export default function EngineeringConfigurator({
 
                           {/* QUESTION 3: MATERIAL */}
                           {currentQuestion === 3 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                               {getMaterialOptions(pipeConfig.pipeType, selectedIndustry, isFa).map((item, idx) => (
                                 <EngineeringSelectionCard
                                   key={`q3-material-${item.id}`}
@@ -2362,7 +2362,7 @@ export default function EngineeringConfigurator({
 
                           {/* QUESTION 4: DIAMETER */}
                           {currentQuestion === 4 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                               {getDiameterOptions(pipeConfig.pipeType, isFa).map((item, idx) => (
                                 <EngineeringSelectionCard
                                   key={`q4-dia-${item.dia}`}
@@ -2389,7 +2389,7 @@ export default function EngineeringConfigurator({
 
                           {/* QUESTION 5: PRESSURE */}
                           {currentQuestion === 5 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                               {getPressureOptions(pipeConfig.pipeType, selectedIndustry, isFa).map((item, idx) => (
                                 <EngineeringSelectionCard
                                   key={`q5-pn-${item.pn}`}
@@ -2416,7 +2416,7 @@ export default function EngineeringConfigurator({
 
                           {/* QUESTION 6: INSTALLATION */}
                           {currentQuestion === 6 && (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
                               {getInstallationOptions(selectedIndustry, isFa).map((item, idx) => (
                                 <EngineeringSelectionCard
                                   key={`q6-install-${item.id}`}
@@ -2511,14 +2511,14 @@ export default function EngineeringConfigurator({
               </div>
 
       {/* REGION 3: COMPACT FOOTER COMMAND BAR (STREAMLINED AT BOTTOM OF WORKSPACE) */}
-      <footer className="h-[54px] min-h-[54px] max-h-[54px] px-3 sm:px-6 border-t border-[#D8E3F0] bg-white flex items-center justify-between shrink-0 z-30 shadow-xs relative">
+      <footer className="h-[56px] sm:h-[54px] min-h-[56px] sm:min-h-[54px] px-3 sm:px-6 pb-[env(safe-area-inset-bottom,0px)] border-t border-[#D8E3F0] bg-white flex items-center justify-between shrink-0 z-30 shadow-xs relative">
         {/* Left Action Buttons: Secondary (Previous) & Tertiary (Reset) */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           {currentQuestion > 1 ? (
             <button
               type="button"
               onClick={handleGoToPrevStep}
-              className="h-8.5 sm:h-9 px-3 sm:px-3.5 rounded-lg border border-[#D8E3F0] hover:border-slate-300 text-slate-700 hover:text-[#123F8A] bg-[#F8FAFD] hover:bg-slate-100 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+              className="h-10 sm:h-9 px-3 sm:px-3.5 rounded-xl sm:rounded-lg border border-[#D8E3F0] hover:border-slate-300 text-slate-700 hover:text-[#123F8A] bg-[#F8FAFD] hover:bg-slate-100 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
               aria-label={isFa ? 'رفتن به گام قبلی' : 'Go to previous step'}
             >
               {isFa ? <ChevronRight className="w-4 h-4 text-[#123F8A]" /> : <ChevronLeft className="w-4 h-4 text-[#123F8A]" />}
@@ -2528,7 +2528,7 @@ export default function EngineeringConfigurator({
             <button
               type="button"
               onClick={() => setConfirmExitModalOpen(true)}
-              className="h-8.5 sm:h-9 px-3 sm:px-3.5 rounded-lg border border-[#D8E3F0] hover:border-slate-300 text-slate-600 hover:text-slate-900 bg-[#F8FAFD] hover:bg-slate-100 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+              className="h-10 sm:h-9 px-3 sm:px-3.5 rounded-xl sm:rounded-lg border border-[#D8E3F0] hover:border-slate-300 text-slate-600 hover:text-slate-900 bg-[#F8FAFD] hover:bg-slate-100 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
               aria-label={isFa ? 'بازگشت به معرفی' : 'Back to Welcome'}
             >
               <RotateCcw className="w-3.5 h-3.5 text-[#FF7A1A]" />
@@ -2541,7 +2541,7 @@ export default function EngineeringConfigurator({
             <button
               type="button"
               onClick={() => setConfirmResetModalOpen(true)}
-              className="h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50/60 font-medium text-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95"
+              className="h-10 sm:h-9 px-2.5 sm:px-3 rounded-xl sm:rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50/60 font-medium text-xs transition flex items-center gap-1.5 cursor-pointer active:scale-95"
               title={isFa ? 'بازنشانی تنظیمات شبیه‌ساز' : 'Reset Simulator Configuration'}
               aria-label={isFa ? 'بازنشانی تنظیمات' : 'Reset Configuration'}
             >
@@ -2585,7 +2585,7 @@ export default function EngineeringConfigurator({
               type="button"
               disabled={!isSelectedForStep(currentQuestion) || isTransitioningStep}
               onClick={handleGoToNextStep}
-              className={`h-8.5 sm:h-9 px-4 sm:px-5 rounded-lg text-xs font-extrabold shadow-sm flex items-center gap-2 transition cursor-pointer active:scale-95 group ${
+              className={`hidden sm:flex h-9 px-4 sm:px-5 rounded-lg text-xs font-extrabold shadow-sm items-center gap-2 transition cursor-pointer active:scale-95 group ${
                 isSelectedForStep(currentQuestion)
                   ? 'bg-[#123F8A] hover:bg-[#0C2B5C] text-white ring-2 ring-[#123F8A]/25 hover:-translate-y-0.5'
                   : 'bg-slate-200 text-slate-400 opacity-60 cursor-not-allowed border border-slate-300'
@@ -2610,7 +2610,7 @@ export default function EngineeringConfigurator({
                   setCurrentPage('contact');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="hidden sm:flex h-8.5 sm:h-9 px-2.5 sm:px-3 rounded-lg border border-[#D8E3F0] hover:bg-slate-50 text-slate-700 text-xs font-bold transition items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+                className="hidden sm:flex h-10 sm:h-9 px-2.5 sm:px-3 rounded-xl sm:rounded-lg border border-[#D8E3F0] hover:bg-slate-50 text-slate-700 text-xs font-bold transition items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
                 aria-label={isFa ? 'مشاوره مهندسی' : 'Consultation'}
               >
                 <PhoneCall className="w-3.5 h-3.5 text-[#123F8A]" />
@@ -2624,7 +2624,7 @@ export default function EngineeringConfigurator({
                   playUiSound('select');
                   setCurrentPage('order');
                 }}
-                className="h-8.5 sm:h-9 px-2.5 sm:px-3.5 rounded-lg border border-[#D8E3F0] hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
+                className="h-10 sm:h-9 px-2.5 sm:px-3.5 rounded-xl sm:rounded-lg border border-[#D8E3F0] hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
                 aria-label={isFa ? 'استعلام قیمت' : 'RFQ'}
               >
                 <ShoppingCart className="w-3.5 h-3.5 text-[#FF7A1A]" />
@@ -2636,7 +2636,7 @@ export default function EngineeringConfigurator({
                 type="button"
                 disabled={isScanning || isTransitioningStep}
                 onClick={() => triggerAiScanAndGoToResult()}
-                className="h-8.5 sm:h-9 px-3.5 sm:px-4.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer active:scale-95 ring-2 ring-blue-600/25"
+                className="h-10 sm:h-9 px-3.5 sm:px-4.5 rounded-xl sm:rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-black sm:font-extrabold shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all cursor-pointer active:scale-95 ring-2 ring-blue-600/25"
                 aria-label={isFa ? 'ادامه و تولید دوقلوی دیجیتال' : 'Generate Digital Twin'}
               >
                 <Box className="w-3.5 h-3.5 text-blue-100" />
@@ -3179,10 +3179,11 @@ export default function EngineeringConfigurator({
                   </div>
 
                   {/* Dominated Center Interactive Visual Area */}
-                  <div className="w-full flex items-center justify-center">
+                  <div className="w-full h-[310px] xs:h-[335px] sm:h-[380px] md:h-[420px] rounded-2xl overflow-hidden shadow-md">
                     <PipeSimulator 
                       config={pipeConfig} 
                       lang={lang} 
+                      className="w-full h-full"
                       externalViewMode={
                         cadHeroMode === 'crossSection' || cadHeroMode === 'thickness' 
                           ? 'cross-section' 

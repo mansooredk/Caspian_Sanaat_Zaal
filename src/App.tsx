@@ -1181,6 +1181,29 @@ export default function App() {
     }, 5000);
   };
 
+  // Global ESC key handler for dialogs, drawers, modals, and overlays
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (customAlert?.isOpen) {
+          setCustomAlert(prev => prev ? { ...prev, isOpen: false } : null);
+        } else if (showEmailModal) {
+          setShowEmailModal(false);
+        } else if (activeProductDetail) {
+          setActiveProductDetail(null);
+        } else if (mobileFiltersOpen) {
+          setMobileFiltersOpen(false);
+        } else if (mobileMenuOpen) {
+          setMobileMenuOpen(false);
+        } else if (showMobileTOC) {
+          setShowMobileTOC(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [customAlert, showEmailModal, activeProductDetail, mobileFiltersOpen, mobileMenuOpen, showMobileTOC]);
+
   // Auto-sync current 3D simulator selection to quotation basket
   useEffect(() => {
     const configStr = JSON.stringify({
@@ -4364,7 +4387,7 @@ export default function App() {
                               <button 
                                 type="button"
                                 onClick={() => addProductToCart(product)}
-                                className="w-full h-10 bg-[#123F8A] hover:bg-blue-800 active:bg-blue-900 text-white text-xs font-bold px-3 rounded-xl shadow-2xs transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                                className="w-full min-h-[42px] h-10 bg-[#123F8A] hover:bg-blue-800 active:bg-blue-900 text-white text-xs sm:text-[13px] font-bold px-3 rounded-xl shadow-2xs transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer active:scale-98 touch-manipulation"
                               >
                                 <Plus className="w-4 h-4 stroke-[2.5] shrink-0" />
                                 <span>{lang === 'fa' ? 'افزودن به پیش‌فاکتور' : 'Add to Proforma Invoice'}</span>
@@ -4375,7 +4398,7 @@ export default function App() {
                                 <button 
                                   type="button"
                                   onClick={() => setActiveProductDetail(product)}
-                                  className="h-9 sm:h-8.5 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 text-slate-700 text-xs font-semibold px-2 rounded-xl border border-slate-200 hover:border-slate-300 transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 truncate"
+                                  className="min-h-[38px] h-9 sm:h-8.5 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 text-slate-700 text-[11px] sm:text-xs font-semibold px-2 rounded-xl border border-slate-200 hover:border-slate-300 transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 truncate touch-manipulation"
                                 >
                                   <FileText className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                                   <span className="truncate">{lang === 'fa' ? 'مشخصات فنی' : 'Technical Specs'}</span>
@@ -4384,7 +4407,7 @@ export default function App() {
                                 <button 
                                   type="button"
                                   onClick={() => enterSimulatorWithProduct(product)}
-                                  className="h-9 sm:h-8.5 bg-white hover:bg-blue-50/60 active:bg-blue-100/60 text-slate-700 hover:text-[#123F8A] text-xs font-semibold px-2 rounded-xl border border-slate-200 hover:border-blue-200 transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 truncate group/sim"
+                                  className="min-h-[38px] h-9 sm:h-8.5 bg-white hover:bg-blue-50/60 active:bg-blue-100/60 text-slate-700 hover:text-[#123F8A] text-[11px] sm:text-xs font-semibold px-2 rounded-xl border border-slate-200 hover:border-blue-200 transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer active:scale-98 truncate group/sim touch-manipulation"
                                 >
                                   <Layers className="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover/sim:text-[#123F8A] transition-colors" />
                                   <span className="truncate">{lang === 'fa' ? 'شبیه‌سازی ۳D' : '3D Simulator'}</span>
@@ -4413,7 +4436,7 @@ export default function App() {
                   {/* Content Sheet */}
                   <div 
                     dir={lang === 'fa' ? 'rtl' : 'ltr'}
-                    className="absolute bottom-0 inset-x-0 bg-white rounded-t-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up"
+                    className="absolute bottom-0 inset-x-0 bg-white rounded-t-2xl max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl animate-slide-up"
                   >
                     {/* Header */}
                     <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
@@ -4432,7 +4455,7 @@ export default function App() {
                     </div>
 
                     {/* Scrollable Filters */}
-                    <div className="p-5 overflow-y-auto space-y-5 flex-grow text-start">
+                    <div className="p-5 overflow-y-auto space-y-5 flex-grow text-start overscroll-contain">
                       
                       {/* 1. Category */}
                       <div className="space-y-2">
@@ -4455,7 +4478,7 @@ export default function App() {
                                   setFilterUsage('all');
                                   setFilterPressure('all');
                                 }}
-                                className={`py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                                className={`py-2 px-3 rounded-xl text-xs font-bold border transition cursor-pointer touch-manipulation ${
                                   active 
                                     ? 'bg-[#123F8A] border-[#123F8A] text-white shadow-2xs' 
                                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -4489,7 +4512,7 @@ export default function App() {
                                 key={item.id}
                                 type="button"
                                 onClick={() => setFilterMaterial(item.id)}
-                                className={`py-2 px-1 rounded-lg text-[11px] font-bold border transition cursor-pointer text-center truncate ${
+                                className={`py-2 px-1 rounded-lg text-[11px] font-bold border transition cursor-pointer text-center truncate touch-manipulation ${
                                   active 
                                     ? 'bg-[#123F8A] border-[#123F8A] text-white shadow-2xs' 
                                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -4520,7 +4543,7 @@ export default function App() {
                                 key={item.id}
                                 type="button"
                                 onClick={() => setFilterUsage(item.id)}
-                                className={`py-2 px-1 rounded-lg text-[11px] font-bold border transition cursor-pointer text-center ${
+                                className={`py-2 px-1 rounded-lg text-[11px] font-bold border transition cursor-pointer text-center touch-manipulation ${
                                   active 
                                     ? 'bg-[#123F8A] border-[#123F8A] text-white shadow-2xs' 
                                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -4551,7 +4574,7 @@ export default function App() {
                                 key={item.id}
                                 type="button"
                                 onClick={() => setFilterPressure(item.id)}
-                                className={`py-2 px-1 rounded-lg text-[11px] font-bold border transition cursor-pointer text-center ${
+                                className={`py-2 px-1 rounded-lg text-[11px] font-bold border transition cursor-pointer text-center touch-manipulation ${
                                   active 
                                     ? 'bg-[#123F8A] border-[#123F8A] text-white shadow-2xs' 
                                     : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -4567,7 +4590,7 @@ export default function App() {
                     </div>
 
                     {/* Drawer Sticky Footer Actions */}
-                    <div className="p-4 border-t border-slate-150 bg-slate-50 flex gap-3 shrink-0">
+                    <div className="p-4 border-t border-slate-150 bg-slate-50 flex gap-3 shrink-0 pb-safe">
                       <button
                         type="button"
                         onClick={() => {
@@ -4580,7 +4603,7 @@ export default function App() {
                           setSearchQuery('');
                           setMobileFiltersOpen(false);
                         }}
-                        className="flex-1 py-2.5 text-xs font-bold rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer text-center"
+                        className="flex-1 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer text-center touch-manipulation"
                       >
                         {lang === 'fa' ? 'حذف فیلترها' : 'Reset All'}
                       </button>
@@ -4588,7 +4611,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setMobileFiltersOpen(false)}
-                        className="flex-grow-[2] flex-1 py-2.5 text-xs font-bold rounded-xl bg-[#123F8A] hover:bg-blue-800 text-white shadow-xs cursor-pointer text-center"
+                        className="flex-grow-[2] flex-1 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-[#123F8A] hover:bg-blue-800 text-white shadow-xs cursor-pointer text-center touch-manipulation"
                       >
                         {lang === 'fa' ? 'اعمال فیلترها' : 'Apply Filters'}
                       </button>
@@ -4816,29 +4839,36 @@ export default function App() {
         {/* CERTIFICATIONS GALLERY VIEW */}
         {/* ==================================== */}
         {currentPage === 'certifications' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 select-none">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-10 select-none" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
             
             <div className="text-center space-y-2 max-w-2xl mx-auto">
-              <h1 className="text-3xl font-black text-slate-905 leading-tight">{lang === 'fa' ? 'گواهینامه‌های ملی و استانداردهای بین‌المللی' : 'Standards Compliance & Validation Records'}</h1>
-              <p className="text-xs text-slate-550 leading-relaxed font-light">{lang === 'fa' ? 'تاییدیه‌های مستمر صادر شده متالورژیکی و کنترل فرآیند کیفیت ساخت.' : 'Caspian Sanat Zal maintains complete compliance to ASME, DIN, and ISIRI strict testing frameworks.'}</p>
+              <div className="text-blue-600 text-[11px] sm:text-xs font-bold uppercase tracking-widest font-mono">
+                {lang === 'fa' ? 'استانداردها و تاییده‌های رسمی' : 'OFFICIAL CERTIFICATIONS'}
+              </div>
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 leading-tight">
+                {lang === 'fa' ? 'گواهینامه‌های ملی و استانداردهای بین‌المللی' : 'Standards Compliance & Validation Records'}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
+                {lang === 'fa' ? 'تاییدیه‌های مستمر صادر شده متالورژیکی و کنترل فرآیند کیفیت ساخت.' : 'Caspian Sanat Zal maintains complete compliance to ASME, DIN, and ISIRI strict testing frameworks.'}
+              </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 max-w-4xl mx-auto">
               {CERTIFICATIONS.map((cert) => (
-                <div key={cert.id} className="bg-white border border-steel-gray-200 rounded-xl p-6 flex gap-5 shadow-sm hover:shadow-md transition-all">
-                  <div className="w-20 h-20 bg-[#f0f7ff] rounded-lg flex items-center justify-center text-sky-600 shrink-0 border border-blue-50/50">
-                    <Award className="w-10 h-10" />
+                <div key={cert.id} className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-5 shadow-xs hover:shadow-md transition-all text-start">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600 shrink-0 border border-blue-100">
+                    <Award className="w-7 h-7 sm:w-8 sm:h-8" />
                   </div>
                   <div className="space-y-2 flex-1">
-                    <h3 className="text-sm font-extrabold text-slate-900">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug">
                       {lang === 'fa' ? cert.titleFa : cert.titleEn}
                     </h3>
                     <div className="space-y-1 text-xs text-slate-600">
                       <div><strong>{lang === 'fa' ? 'مرجع صدور:' : 'Audit Entity:'}</strong> {lang === 'fa' ? cert.authorityFa : cert.authorityEn}</div>
-                      <div><strong>{lang === 'fa' ? 'کد رهگیری فنی:' : 'License Number:'}</strong> <span className="font-mono">{cert.number}</span></div>
-                      <div><strong>{lang === 'fa' ? 'سال بازنگری:' : 'Validated Year:'}</strong> {cert.year}</div>
+                      <div><strong>{lang === 'fa' ? 'کد رهگیری فنی:' : 'License Number:'}</strong> <span className="font-mono text-slate-800 font-semibold">{cert.number}</span></div>
+                      <div><strong>{lang === 'fa' ? 'سال بازنگری:' : 'Validated Year:'}</strong> <span className="font-mono">{cert.year}</span></div>
                     </div>
-                    <span className="inline-block text-[9px] font-bold uppercase tracking-widest bg-sky-600/10 text-sky-600 border border-blue-500/10 rounded px-2 py-0.5">
+                    <span className="inline-block text-[10px] font-bold uppercase tracking-wider bg-blue-50 text-blue-700 border border-blue-200/80 rounded px-2.5 py-0.5 font-mono">
                       {cert.type.toUpperCase()}
                     </span>
                   </div>
@@ -5414,7 +5444,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
             dir={lang === 'fa' ? 'rtl' : 'ltr'} 
-            className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-16 md:space-y-[72px] select-none ${lang === 'fa' ? 'text-right' : 'text-left'} pb-28 lg:pb-20`}
+            className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 space-y-16 md:space-y-[72px] select-none ${lang === 'fa' ? 'text-right' : 'text-left'} pb-28 lg:pb-20`}
           >
             {/* BREADCRUMBS & CLEAN INTRO */}
             <div className="space-y-4">
@@ -7104,14 +7134,17 @@ export default function App() {
 
       {/* CART ADDITION ALERT TOAST */}
       {cartNotification.show && (
-        <div className="fixed bottom-6 left-6 right-6 sm:left-auto sm:right-6 z-[100] max-w-sm bg-slate-900 text-white border-r-4 border-blue-500 rounded-lg shadow-2xl p-4 flex gap-3.5 items-center justify-between transition-all duration-300">
-          <div className="flex gap-2.5 items-center">
-            <div className="w-8 h-8 rounded-full bg-sky-600/20 text-sky-400 flex items-center justify-center shrink-0">
-              <FileText className="w-4 h-4 text-blue-500" />
+        <div 
+          dir={lang === 'fa' ? 'rtl' : 'ltr'}
+          className={`fixed bottom-6 ${lang === 'fa' ? 'left-4 sm:left-6 sm:right-auto' : 'right-4 sm:right-6 sm:left-auto'} left-4 right-4 z-[110] max-w-sm bg-slate-900 text-white ${lang === 'fa' ? 'border-r-4' : 'border-l-4'} border-blue-500 rounded-xl shadow-2xl p-3.5 sm:p-4 flex gap-3 items-center justify-between transition-all duration-300 border border-slate-800 backdrop-blur-md`}
+        >
+          <div className="flex gap-2.5 items-center min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-sky-600/20 text-sky-400 flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4 text-blue-400" />
             </div>
-            <div>
-              <p className="text-xs font-black text-white">{lang === 'fa' ? 'محصول به لیست استعلام پیش‌فاکتور اضافه شد' : 'Product added to quotation request'}</p>
-              <p className="text-[10px] text-slate-300 truncate max-w-[180px] font-light">
+            <div className="min-w-0 text-start">
+              <p className="text-xs font-black text-white leading-tight">{lang === 'fa' ? 'محصول به استعلام اضافه شد' : 'Product added to RFQ'}</p>
+              <p className="text-[10.5px] text-slate-300 truncate max-w-[180px] font-light mt-0.5">
                 {cartNotification.productTitle}
               </p>
             </div>
@@ -7124,48 +7157,51 @@ export default function App() {
                 setCartNotification({ show: false, productTitle: '' });
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="bg-sky-600 hover:bg-blue-700 text-white text-[10px] font-extrabold px-2.5 py-1 rounded transition-colors"
+              className="bg-[#123F8A] hover:bg-blue-700 active:bg-blue-900 text-white text-[10.5px] font-extrabold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer"
             >
               {lang === 'fa' ? 'پیش‌فاکتور' : 'View RFQ'}
             </button>
             <button 
               onClick={() => setCartNotification({ show: false, productTitle: '' })}
-              className="text-slate-400 hover:text-white transition p-1"
+              className="text-slate-400 hover:text-white transition p-1.5 rounded-md hover:bg-slate-800 cursor-pointer"
+              aria-label="Close notification"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>
       )}      {/* DETAILED MODAL: PRODUCT DEEP SPECIFICATIONS DETAILS GALLERY PORT */}
       {activeProductDetail && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-0 md:p-4 select-none animate-fade-in">
+        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 flex items-center justify-center p-0 md:p-4 select-none animate-fade-in">
           
           {/* DESKTOP MODAL LAYOUT */}
-          <div className="hidden md:flex bg-white w-full max-w-5xl h-[88vh] max-h-[750px] rounded-2xl shadow-2xl relative flex-col overflow-hidden border border-slate-200">
+          <div className="hidden md:flex bg-white w-full max-w-5xl h-[88vh] max-h-[750px] rounded-2xl shadow-2xl relative flex-col overflow-hidden border border-slate-200" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
             {/* Header Area */}
-            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-white shrink-0" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
-              <div className="flex gap-3 items-center">
+            <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-white shrink-0">
+              <div className="flex gap-2.5 items-center">
                 <span className="text-[10px] bg-slate-100 border border-slate-200 text-[#0f395c] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
                   {lang === 'fa' ? 'محصول رسمی کارخانه زال' : 'Official ZAL Product'}
                 </span>
-                <span className="text-[10px] bg-blue-50 border border-blue-100 text-sky-600 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
+                <span className="text-[10px] bg-blue-50 border border-blue-100 text-[#123F8A] px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
                   {lang === 'fa' ? (activeProductDetail.category === 'industrial' ? 'مهندسی صنعتی قطور' : 'شبکه آبرسانی زراعی') : activeProductDetail.category.toUpperCase()}
                 </span>
               </div>
               <button
+                type="button"
                 onClick={() => {
                   setActiveProductDetail(null);
                   setMobileZoom(false);
                   setMobileImageTab('photo');
                 }}
-                className="p-1.5 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-400 hover:text-slate-700 transition cursor-pointer"
+                className="p-1.5 hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-400 hover:text-slate-700 transition cursor-pointer touch-manipulation"
+                aria-label="Close"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Scrollable Body Container */}
-            <div className="flex-1 grid grid-cols-12 overflow-hidden bg-white" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+            <div className="flex-1 grid grid-cols-12 overflow-hidden bg-white">
               {/* LEFT SIDE: Product image area */}
               <div className="col-span-5 border-l border-r border-slate-100 p-6 flex flex-col justify-between overflow-y-auto space-y-5 bg-slate-50/40">
                 <div className="space-y-4">
@@ -7174,24 +7210,24 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => { setMobileImageTab('photo'); setMobileZoom(false); }}
-                      className={`flex-1 py-1.5 px-3 text-center rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      className={`flex-1 py-1.5 px-3 text-center rounded-lg text-xs font-bold transition-all cursor-pointer touch-manipulation ${
                         mobileImageTab === 'photo' 
-                          ? 'bg-[#0f395c] text-white shadow-sm' 
+                          ? 'bg-[#123F8A] text-white shadow-sm' 
                           : 'text-slate-500 hover:text-slate-800'
                       }`}
                     >
-                      {lang === 'fa' ? ' Real Photo' : 'Industrial Photo'}
+                      {lang === 'fa' ? 'تصویر صنعتی' : 'Industrial Photo'}
                     </button>
                     <button
                       type="button"
                       onClick={() => { setMobileImageTab('drawing'); setMobileZoom(false); }}
-                      className={`flex-1 py-1.5 px-3 text-center rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      className={`flex-1 py-1.5 px-3 text-center rounded-lg text-xs font-bold transition-all cursor-pointer touch-manipulation ${
                         mobileImageTab === 'drawing' 
-                          ? 'bg-[#0f395c] text-white shadow-sm' 
+                          ? 'bg-[#123F8A] text-white shadow-sm' 
                           : 'text-slate-500 hover:text-slate-800'
                       }`}
                     >
-                      {lang === 'fa' ? ' CAD' : 'Engineering CAD'}
+                      {lang === 'fa' ? 'نقشه مهندسی CAD' : 'Engineering CAD'}
                     </button>
                   </div>
 
@@ -7213,7 +7249,7 @@ export default function App() {
                         </div>
                         {mobileZoom && (
                           <div className="absolute inset-0 bg-black/45 pointer-events-none flex items-center justify-center z-30">
-                            <span className="bg-sky-600 text-white font-black text-[10px] px-3 py-1.5 rounded-lg shadow-md animate-pulse">
+                            <span className="bg-[#123F8A] text-white font-bold text-[10px] px-3 py-1.5 rounded-lg shadow-md animate-pulse">
                               {lang === 'fa' ? 'جهت خروج کلیک کنید' : 'Click to zoom out'}
                             </span>
                           </div>
@@ -7222,7 +7258,7 @@ export default function App() {
                     )}
 
                     {mobileImageTab === 'drawing' && (
-                      <div className="w-full h-full bg-[#0a192f] rounded-xl flex flex-col items-center justify-center relative font-mono text-[10px] p-4 overflow-hidden">
+                      <div className="w-full h-full bg-[#0a192f] rounded-xl flex flex-col items-center justify-center relative font-mono text-[10px] p-4 overflow-hidden" dir="ltr">
                         <div className="absolute inset-0 opacity-[0.12] pointer-events-none bg-[linear-gradient(to_right,#38bdf8_1px,transparent_1px),linear-gradient(to_bottom,#38bdf8_1px,transparent_1px)] bg-[size:12px_12px]" />
                         
                         <svg className="w-11/12 h-28 text-sky-400 stroke-current fill-none transition-all duration-300" viewBox="0 0 200 100">
@@ -7239,7 +7275,7 @@ export default function App() {
                           <text x="100" y="94" fill="#38bdf8" stroke="none" textAnchor="middle" fontSize="6">L = 6000mm</text>
                         </svg>
                         
-                        <div className="absolute top-3 left-3 bg-[#061833]/90 text-[9px] font-mono font-bold text-blue-500 border border-slate-800 px-2 py-0.5 rounded uppercase">
+                        <div className="absolute top-3 left-3 bg-[#061833]/90 text-[9px] font-mono font-bold text-sky-400 border border-slate-800 px-2 py-0.5 rounded uppercase">
                           {lang === 'fa' ? 'نقشه تلورانس دیواره' : 'DIMENSIONAL TOLERANCES'}
                         </div>
                       </div>
@@ -7248,23 +7284,23 @@ export default function App() {
                 </div>
 
                 {/* Technical Info Plate */}
-                <div className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3 shadow-xs">
+                <div className="bg-white border border-slate-200/80 rounded-2xl p-4 space-y-3 shadow-xs text-start">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-400 font-bold">{lang === 'fa' ? 'کد مهندسی محصول:' : 'Engineering Code:'}</span>
-                    <span className="font-mono font-black text-slate-800 bg-slate-100 px-2.5 py-1 rounded">CSZ-{activeProductDetail.id.toUpperCase().substring(0,6)}</span>
+                    <span className="text-slate-500 font-medium">{lang === 'fa' ? 'کد مهندسی محصول:' : 'Engineering Code:'}</span>
+                    <span className="font-mono font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded" dir="ltr">CSZ-{activeProductDetail.id.toUpperCase().substring(0,6)}</span>
                   </div>
                   <div className="h-px bg-slate-100" />
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-400 font-bold">{lang === 'fa' ? 'استاندارد تست کارخانه:' : 'Testing Certification:'}</span>
+                    <span className="text-slate-500 font-medium">{lang === 'fa' ? 'استاندارد تست کارخانه:' : 'Testing Certification:'}</span>
                     <span className="font-bold text-emerald-600 flex items-center gap-1">
                       <ShieldCheck className="w-4 h-4 shrink-0" />
-                      <span>100% Passed</span>
+                      <span className="font-mono text-[11px]">100% PASSED</span>
                     </span>
                   </div>
                   <div className="h-px bg-slate-100" />
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-400 font-bold">{lang === 'fa' ? 'وضعیت دسترسی:' : 'Availability:'}</span>
-                    <span className="font-black text-slate-700">
+                    <span className="text-slate-500 font-medium">{lang === 'fa' ? 'وضعیت دسترسی:' : 'Availability:'}</span>
+                    <span className="font-bold text-slate-800">
                       {lang === 'fa' 
                         ? (activeProductDetail.category === 'agricultural' ? 'موجود در انبار زال' : 'سفارشی‌ساز هیدرولیک') 
                         : (activeProductDetail.category === 'agricultural' ? 'In Stock / Ready to load' : 'Custom CAD Fab')}
@@ -7274,28 +7310,28 @@ export default function App() {
               </div>
 
               {/* RIGHT SIDE: Product information & Tabs & Action Area */}
-              <div className="col-span-7 p-6 flex flex-col justify-between overflow-hidden bg-white">
+              <div className="col-span-7 p-6 flex flex-col justify-between overflow-hidden bg-white text-start">
                 <div className="flex-1 flex flex-col overflow-hidden space-y-4">
                   {/* Name & Short Description */}
                   <div className="space-y-1.5 shrink-0">
-                    <h2 className="text-xl font-black text-slate-900 tracking-tight leading-tight">
+                    <h2 className="text-xl font-bold text-slate-900 tracking-tight leading-tight">
                       {lang === 'fa' ? activeProductDetail.titleFa : activeProductDetail.titleEn}
                     </h2>
-                    <p className="text-xs text-slate-500 leading-relaxed font-normal">
+                    <p className="text-xs text-slate-600 leading-relaxed font-normal">
                       {lang === 'fa' ? activeProductDetail.descFa : activeProductDetail.descEn}
                     </p>
                   </div>
 
                   {/* Application Summary */}
-                  <div className="bg-blue-50/50 border border-blue-100/80 rounded-2xl p-3.5 flex gap-3 items-start shrink-0">
-                    <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center text-sky-600 shrink-0">
+                  <div className="bg-blue-50/60 border border-blue-100 rounded-2xl p-3.5 flex gap-3 items-start shrink-0">
+                    <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center text-[#123F8A] shrink-0">
                       <Factory className="w-4.5 h-4.5" />
                     </div>
                     <div className="space-y-0.5">
-                      <span className="text-[9px] text-blue-700 font-black tracking-wider block uppercase">
+                      <span className="text-[10px] text-[#123F8A] font-bold tracking-wider block uppercase">
                         {lang === 'fa' ? 'کاربرد اصلی هیدرولیکی' : 'CORE HYDRAULIC APPLICATION'}
                       </span>
-                      <p className="text-xs text-slate-700 font-bold leading-relaxed">
+                      <p className="text-xs text-slate-800 font-medium leading-relaxed">
                         {(() => {
                           const specs = getSharedProductSpecs(activeProductDetail.id, lang);
                           const suitability = specs.find(s => s.label === (lang === 'fa' ? 'بهترین کارایی برای سیال' : 'Direct Fluid Suitability'));
@@ -7308,59 +7344,59 @@ export default function App() {
                   {/* Tab System */}
                   <div className="flex-1 flex flex-col overflow-hidden space-y-3">
                     {/* Tab Headers */}
-                    <div className="border-b border-slate-200 flex gap-6 shrink-0" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+                    <div className="border-b border-slate-200 flex gap-6 shrink-0">
                       <button
                         type="button"
                         onClick={() => setDesktopContentTab('overview')}
-                        className={`pb-2.5 px-1 text-xs font-black border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                        className={`pb-2.5 px-1 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer touch-manipulation ${
                           desktopContentTab === 'overview' 
-                            ? 'border-blue-500 text-[#0f395c] font-extrabold' 
-                            : 'border-transparent text-slate-400 hover:text-slate-700'
+                            ? 'border-[#123F8A] text-[#123F8A]' 
+                            : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
                       >
-                        <Search className="w-3.5 h-3.5 shrink-0 text-blue-500" />
+                        <Search className="w-3.5 h-3.5 shrink-0 text-[#123F8A]" />
                         <span>{lang === 'fa' ? 'بررسی کلی' : 'Overview'}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setDesktopContentTab('specs')}
-                        className={`pb-2.5 px-1 text-xs font-black border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                        className={`pb-2.5 px-1 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer touch-manipulation ${
                           desktopContentTab === 'specs' 
-                            ? 'border-blue-500 text-[#0f395c] font-extrabold' 
-                            : 'border-transparent text-slate-400 hover:text-slate-700'
+                            ? 'border-[#123F8A] text-[#123F8A]' 
+                            : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
                       >
-                        <Settings2 className="w-3.5 h-3.5 shrink-0 text-blue-500" />
+                        <Settings2 className="w-3.5 h-3.5 shrink-0 text-[#123F8A]" />
                         <span>{lang === 'fa' ? 'مشخصات فنی' : 'Technical Specifications'}</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setDesktopContentTab('docs')}
-                        className={`pb-2.5 px-1 text-xs font-black border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
+                        className={`pb-2.5 px-1 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer touch-manipulation ${
                           desktopContentTab === 'docs' 
-                            ? 'border-blue-500 text-[#0f395c] font-extrabold' 
-                            : 'border-transparent text-slate-400 hover:text-slate-700'
+                            ? 'border-[#123F8A] text-[#123F8A]' 
+                            : 'border-transparent text-slate-500 hover:text-slate-800'
                         }`}
                       >
-                        <FileText className="w-3.5 h-3.5 shrink-0 text-blue-500" />
+                        <FileText className="w-3.5 h-3.5 shrink-0 text-[#123F8A]" />
                         <span>{lang === 'fa' ? 'اسناد و استانداردها' : 'Documents & Standards'}</span>
                       </button>
                     </div>
 
                     {/* Tab Contents - scrollable */}
-                    <div className="flex-1 overflow-y-auto pr-1">
+                    <div className="flex-1 overflow-y-auto pr-1 text-start">
                       {desktopContentTab === 'overview' && (
-                        <div className="animate-fade-in space-y-3 text-right">
-                          <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">
+                        <div className="animate-fade-in space-y-3">
+                          <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">
                             {lang === 'fa' ? 'مزایای مهندسی برتر' : 'KEY SYSTEM ADVANTAGES'}
                           </span>
                           <div className="grid grid-cols-1 gap-2">
                             {(lang === 'fa' ? activeProductDetail.featuresFa : activeProductDetail.featuresEn).map((ft, idx) => (
-                              <div key={idx} className="flex items-start gap-3 p-2.5 bg-slate-50 border border-slate-100/50 rounded-xl transition hover:bg-slate-50/80">
+                              <div key={idx} className="flex items-start gap-3 p-2.5 bg-slate-50 border border-slate-100 rounded-xl transition hover:bg-slate-50/80">
                                 <div className="w-4.5 h-4.5 rounded-md bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0 mt-0.5">
                                   <Check className="w-3 h-3 stroke-[2.5]" />
                                 </div>
-                                <span className="text-xs text-slate-700 font-bold leading-normal">{ft}</span>
+                                <span className="text-xs text-slate-700 font-medium leading-normal">{ft}</span>
                               </div>
                             ))}
                           </div>
@@ -7368,11 +7404,11 @@ export default function App() {
                       )}
 
                       {desktopContentTab === 'specs' && (
-                        <div className="animate-fade-in space-y-3 text-right">
+                        <div className="animate-fade-in space-y-3">
                           <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
-                            <div className="grid grid-cols-12 bg-[#0f395c] text-white text-[10px] font-bold uppercase tracking-wider py-2.5 px-4 sticky top-0 z-10">
-                              <div className="col-span-5 text-right">{lang === 'fa' ? 'پارامتر فنی' : 'Engineering Parameter'}</div>
-                              <div className="col-span-7 text-right">{lang === 'fa' ? 'مقادیر مجاز و استاندارد طراحی' : 'Permissible Values & Standards'}</div>
+                            <div className="grid grid-cols-12 bg-[#123F8A] text-white text-[10px] font-bold uppercase tracking-wider py-2.5 px-4 sticky top-0 z-10">
+                              <div className="col-span-5 text-start">{lang === 'fa' ? 'پارامتر فنی' : 'Engineering Parameter'}</div>
+                              <div className="col-span-7 text-start">{lang === 'fa' ? 'مقادیر مجاز و استاندارد طراحی' : 'Permissible Values & Standards'}</div>
                             </div>
 
                             <div className="divide-y divide-slate-100">
@@ -7381,10 +7417,10 @@ export default function App() {
                                 return (
                                   <div key={idx} className="grid grid-cols-12 py-2 px-4 text-xs items-center hover:bg-slate-50/50 transition-all">
                                     <div className="col-span-5 flex items-center gap-2 text-slate-600">
-                                      <Icon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                                      <span className="font-bold">{s.label}</span>
+                                      <Icon className="w-3.5 h-3.5 text-[#123F8A] shrink-0" />
+                                      <span className="font-semibold">{s.label}</span>
                                     </div>
-                                    <div className="col-span-7 text-[#0f395c] font-black select-text">
+                                    <div className="col-span-7 text-slate-900 font-bold select-text font-mono" dir="ltr">
                                       {s.val} {s.unit}
                                     </div>
                                   </div>
@@ -7396,26 +7432,26 @@ export default function App() {
                       )}
 
                       {desktopContentTab === 'docs' && (
-                        <div className="animate-fade-in space-y-3 text-right">
+                        <div className="animate-fade-in space-y-3">
                           <div className="grid grid-cols-2 gap-3">
                             {/* Standards Table */}
                             <div className="bg-slate-50 border border-slate-200/85 p-4 rounded-xl space-y-3 shadow-xs">
-                              <h4 className="text-[11px] font-black text-[#0f395c] flex items-center gap-1.5 self-start">
-                                <ShieldCheck className="w-4 h-4 text-blue-500" />
+                              <h4 className="text-[11px] font-bold text-[#123F8A] flex items-center gap-1.5 self-start">
+                                <ShieldCheck className="w-4 h-4 text-[#123F8A]" />
                                 <span>{lang === 'fa' ? 'استانداردهای مرجع تولید' : 'Production Reference Standards'}</span>
                               </h4>
                               <div className="space-y-2 text-xs text-slate-700">
-                                <div className="flex justify-between border-b border-slate-100 pb-2">
+                                <div className="flex justify-between border-b border-slate-150 pb-2">
                                   <span className="text-slate-500">{lang === 'fa' ? 'مدیریت کیفیت کارخانه' : 'Quality Management'}</span>
-                                  <span className="font-mono font-bold text-slate-800">ISO 9001:2015</span>
+                                  <span className="font-mono font-bold text-slate-800" dir="ltr">ISO 9001:2015</span>
                                 </div>
-                                <div className="flex justify-between border-b border-slate-100 pb-2">
+                                <div className="flex justify-between border-b border-slate-150 pb-2">
                                   <span className="text-slate-500">{lang === 'fa' ? 'انطباق محیط زیستی' : 'Environmental Compliance'}</span>
-                                  <span className="font-mono font-bold text-slate-800">ISO 14001:2015</span>
+                                  <span className="font-mono font-bold text-slate-800" dir="ltr">ISO 14001:2015</span>
                                 </div>
                                 <div className="flex justify-between pt-0.5">
                                   <span className="text-slate-500">{lang === 'fa' ? 'استاندارد بازرسی فنی' : 'Product Inspections'}</span>
-                                  <span className="font-mono text-sky-600 font-extrabold text-left">
+                                  <span className="font-mono text-[#123F8A] font-bold" dir="ltr">
                                     {activeProductDetail.id === 'steel_industrial_106' ? 'API 5L Gr. B / ASME' :
                                      activeProductDetail.id === 'stainless_process_316' ? 'ASTM A312 / AISI' :
                                      activeProductDetail.id === 'hdpe_agricultural_100' ? 'DIN 8074 / ISO 4427' :
@@ -7427,22 +7463,22 @@ export default function App() {
 
                             {/* Quality Lab report */}
                             <div className="bg-slate-50 border border-slate-200/85 p-4 rounded-xl space-y-3 shadow-xs">
-                              <h4 className="text-[11px] font-black text-[#0f395c] flex items-center gap-1.5 self-start">
-                                <CheckCircle className="w-4 h-4 text-blue-500" />
+                              <h4 className="text-[11px] font-bold text-[#123F8A] flex items-center gap-1.5 self-start">
+                                <CheckCircle className="w-4 h-4 text-[#123F8A]" />
                                 <span>{lang === 'fa' ? 'تاییدیه کیفی و گواهینامه‌ها' : 'Metallurgical Quality Certification'}</span>
                               </h4>
                               <div className="space-y-2 text-xs text-slate-700">
-                                <div className="flex justify-between items-center bg-white border border-slate-100 p-2 rounded-lg">
+                                <div className="flex justify-between items-center bg-white border border-slate-150 p-2 rounded-lg">
                                   <span className="text-slate-600">{lang === 'fa' ? 'تست هیدروستاتیک تحت فشار' : '100% Hydro-Leak Pressure Test'}</span>
-                                  <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[8.5px] font-black uppercase">PASSED</span>
+                                  <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold font-mono">PASSED</span>
                                 </div>
-                                <div className="flex justify-between items-center bg-white border border-slate-100 p-2 rounded-lg">
+                                <div className="flex justify-between items-center bg-white border border-slate-150 p-2 rounded-lg">
                                   <span className="text-slate-600">{lang === 'fa' ? 'تست غیرمخرب جریان گردابی' : 'Eddy Current NDT'}</span>
-                                  <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[8.5px] font-black uppercase">PASSED</span>
+                                  <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold font-mono">PASSED</span>
                                 </div>
-                                <div className="flex justify-between items-center bg-white border border-slate-100 p-2 rounded-lg">
+                                <div className="flex justify-between items-center bg-white border border-slate-150 p-2 rounded-lg">
                                   <span className="text-slate-600">{lang === 'fa' ? 'تست مقاومت هوازدگی و ضربه' : 'Impact / Weathering Fatigue'}</span>
-                                  <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[8.5px] font-black uppercase">PASSED</span>
+                                  <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold font-mono">PASSED</span>
                                 </div>
                               </div>
                             </div>
@@ -7454,11 +7490,11 @@ export default function App() {
                 </div>
 
                  {/* Consolidated Action Area */}
-                 <div className="pt-3 border-t border-slate-100 flex flex-col space-y-2.5 shrink-0">
-                   <span className="text-[9px] text-slate-400 font-bold block uppercase tracking-wider self-start">
+                 <div className="pt-3 border-t border-slate-100 flex flex-col space-y-2 shrink-0">
+                   <span className="text-[10px] text-slate-400 font-bold block uppercase tracking-wider self-start">
                      {lang === 'fa' ? 'اقدامات هماهنگی و خرید' : 'PROCUREMENT & TECHNICAL ACTIONS'}
                    </span>
-                   <div className="grid grid-cols-2 gap-2.5" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+                   <div className="grid grid-cols-2 gap-3">
                      {/* Primary: Add to Quotation */}
                      <button
                        type="button"
@@ -7466,10 +7502,10 @@ export default function App() {
                          addProductToCart(activeProductDetail);
                          setActiveProductDetail(null);
                        }}
-                       className="w-full bg-[#3B82B6] hover:bg-[#c2410c] text-white text-xs font-black py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-[0.98]"
+                       className="w-full min-h-[44px] bg-[#123F8A] hover:bg-blue-800 active:bg-blue-900 text-white text-xs font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.98] touch-manipulation"
                      >
-                       <ShoppingCart className="w-4 h-4 text-white" />
-                       <span>{lang === 'fa' ? 'افزودن به سبد خرید' : 'Add to Cart'}</span>
+                       <ShoppingCart className="w-4 h-4 text-white shrink-0" />
+                       <span>{lang === 'fa' ? 'افزودن به پیش‌فاکتور' : 'Add to Proforma Invoice'}</span>
                      </button>
 
                      {/* Secondary: Technical Consultation */}
@@ -7486,9 +7522,9 @@ export default function App() {
                          window.scrollTo({ top: 0, behavior: 'smooth' });
                          triggerAlert(lang === 'fa' ? 'محصول انتخاب شد. لطفا شماره تماس خود را وارد نمایید.' : 'Product selected. Please provide your callback details.', 'info');
                        }}
-                       className="w-full bg-[#0f395c] hover:bg-[#154c77] text-white text-xs font-black py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-md active:scale-[0.98]"
+                       className="w-full min-h-[44px] bg-slate-800 hover:bg-slate-900 active:bg-black text-white text-xs font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-[0.98] touch-manipulation"
                      >
-                       <Mail className="w-4 h-4 text-blue-500" />
+                       <Mail className="w-4 h-4 text-sky-400 shrink-0" />
                        <span>{lang === 'fa' ? 'درخواست مشاوره فنی' : 'Technical Consultation'}</span>
                      </button>
                    </div>
@@ -7501,46 +7537,48 @@ export default function App() {
           {/* MOBILE FULL-SCREEN DIGITAL CATALOG BOTTOM SHEET */}
           <div 
             dir={lang === 'fa' ? 'rtl' : 'ltr'}
-            className="md:hidden fixed inset-x-0 bottom-0 top-[8%] bg-[#f8fafc] border-t-2 border-blue-500 rounded-t-3xl flex flex-col overflow-hidden animate-slide-up z-50 shadow-[0_-8px_40px_rgba(0,0,0,0.15)]"
+            className="md:hidden fixed inset-x-0 bottom-0 top-[4%] sm:top-[6%] max-h-[96dvh] bg-slate-50 border-t-2 border-blue-600 rounded-t-2xl sm:rounded-t-3xl flex flex-col overflow-hidden animate-slide-up z-50 shadow-2xl overscroll-contain"
           >
             {/* Header Area */}
-            <div className="px-4 py-3.5 border-b border-slate-800 bg-[#061833] flex justify-between items-center sticky top-0 z-10 shrink-0">
-              <div className="flex flex-col text-right">
-                <span className="text-[10px] font-black text-sky-400 uppercase tracking-wider self-start leading-none mb-1">
+            <div className="px-4 py-3 border-b border-slate-800 bg-[#061833] flex justify-between items-center sticky top-0 z-10 shrink-0">
+              <div className="flex flex-col text-start flex-1 min-w-0 pr-2">
+                <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wider self-start leading-none mb-1 font-mono">
                   {lang === 'fa' ? (activeProductDetail.category === 'industrial' ? 'مهندسی صنعتی قطور' : 'شبکه آبرسانی زراعی') : activeProductDetail.category.toUpperCase()}
                 </span>
-                <h3 className="text-sm font-black text-white line-clamp-1 leading-tight">
+                <h3 className="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2">
                   {lang === 'fa' ? activeProductDetail.titleFa : activeProductDetail.titleEn}
                 </h3>
               </div>
               
               <button
+                type="button"
                 onClick={() => {
                   setActiveProductDetail(null);
                   setMobileZoom(false);
                   setMobileImageTab('photo');
                   setMobileContentTab('overview');
                 }}
-                className="p-1.5 hover:bg-slate-800 border border-slate-700/60 rounded-lg text-slate-300 hover:text-white cursor-pointer transition-all"
+                className="w-10 h-10 min-w-[40px] flex items-center justify-center hover:bg-slate-800 border border-slate-700/60 rounded-xl text-slate-300 hover:text-white cursor-pointer transition-all touch-manipulation shrink-0"
+                aria-label="Close modal"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Scrollable Content */}
-            <div className="p-4 space-y-4 overflow-y-auto flex-1 pb-36 text-right">
+            <div className="p-3.5 sm:p-4 space-y-3.5 sm:space-y-4 overflow-y-auto overscroll-contain flex-1 pb-32 sm:pb-36 text-start">
               
               {/* SECTION 1: PRODUCT IDENTITY */}
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs space-y-3">
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-2.5">
                 {/* Introduction & Badges */}
-                <div className="flex items-center justify-between text-[10px] gap-2 border-b border-slate-100 pb-3">
+                <div className="flex items-center justify-between text-[11px] gap-2 border-b border-slate-100 pb-2.5">
                   <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
                     <span className="text-slate-500 font-medium">{lang === 'fa' ? 'کد مهندسی:' : 'Zal Code:'}</span>
-                    <span className="font-mono font-bold text-slate-850">CSZ-{activeProductDetail.id.toUpperCase().substring(0,6)}</span>
+                    <span className="font-mono font-bold text-slate-800" dir="ltr">CSZ-{activeProductDetail.id.toUpperCase().substring(0,6)}</span>
                   </div>
                   <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200/60 px-2.5 py-1 rounded-lg">
                     <span className={`w-1.5 h-1.5 rounded-full ${activeProductDetail.category === 'agricultural' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500 animate-pulse'}`} />
-                    <span className="font-black text-emerald-800 text-[9px] sm:text-[10px]">
+                    <span className="font-bold text-emerald-800 text-[10px]">
                       {lang === 'fa' 
                         ? (activeProductDetail.category === 'agricultural' ? 'موجود در انبار' : 'سفارشی ساز') 
                         : (activeProductDetail.category === 'agricultural' ? 'In Stock' : 'Custom Fab')}
@@ -7549,50 +7587,50 @@ export default function App() {
                 </div>
 
                 <div className="space-y-1">
-                  <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
                     {lang === 'fa' ? 'کاربرد و شرح مهندسی' : 'Engineering Description'}
                   </span>
-                  <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed font-normal">
+                  <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed font-normal">
                     {lang === 'fa' ? activeProductDetail.descFa : activeProductDetail.descEn}
                   </p>
                 </div>
               </div>
 
               {/* SECTION 2: PREMIUM IMAGE / CAD SECTION */}
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-3 shadow-xs space-y-3">
+              <div className="bg-white border border-slate-200/90 rounded-2xl p-3 shadow-xs space-y-3">
                 <div className="flex gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200/60">
                   <button
                     type="button"
                     onClick={() => { setMobileImageTab('photo'); setMobileZoom(false); }}
-                    className={`flex-1 py-1.5 px-1 text-center rounded-lg text-[10px] font-black transition-all cursor-pointer ${mobileImageTab === 'photo' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                    className={`flex-1 py-2 min-h-[38px] px-1 text-center rounded-lg text-xs font-bold transition-all cursor-pointer touch-manipulation ${mobileImageTab === 'photo' ? 'bg-[#123F8A] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
                   >
-                    {lang === 'fa' ? '📸 تصویر صنعتی' : 'Product Image'}
+                    {lang === 'fa' ? 'تصویر صنعتی' : 'Product Image'}
                   </button>
                   <button
                     type="button"
                     onClick={() => { setMobileImageTab('drawing'); setMobileZoom(false); }}
-                    className={`flex-1 py-1.5 px-1 text-center rounded-lg text-[10px] font-black transition-all cursor-pointer ${mobileImageTab === 'drawing' ? 'bg-sky-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                    className={`flex-1 py-2 min-h-[38px] px-1 text-center rounded-lg text-xs font-bold transition-all cursor-pointer touch-manipulation ${mobileImageTab === 'drawing' ? 'bg-[#123F8A] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
                   >
-                    {lang === 'fa' ? '📐 نقشه فنی CAD' : 'CAD Drawing'}
+                    {lang === 'fa' ? 'نقشه فنی CAD' : 'CAD Drawing'}
                   </button>
                 </div>
 
-                <div className="border border-slate-200/80 rounded-xl overflow-hidden bg-slate-50 relative shadow-inner">
+                <div className="border border-slate-200/90 rounded-xl overflow-hidden bg-slate-50 relative shadow-inner">
                   {mobileImageTab === 'photo' && (
-                    <div className="relative overflow-hidden w-full h-44 flex items-center justify-center bg-slate-100">
+                    <div className="relative overflow-hidden w-full h-48 sm:h-56 flex items-center justify-center bg-slate-100">
                       <img 
                         referrerPolicy="no-referrer"
                         src={activeProductDetail.image} 
                         alt={lang === 'fa' ? activeProductDetail.titleFa : activeProductDetail.titleEn} 
                         onClick={() => setMobileZoom(!mobileZoom)}
-                        className={`w-full h-44 object-cover cursor-zoom-in transition-transform duration-300 transform-gpu ${mobileZoom ? 'scale-150 z-20 cursor-zoom-out' : 'scale-100'}`}
+                        className={`w-full h-full object-cover cursor-zoom-in transition-transform duration-300 transform-gpu ${mobileZoom ? 'scale-150 z-20 cursor-zoom-out' : 'scale-100'}`}
                       />
-                      <div className="absolute top-2 left-2 bg-black/60 text-[8px] text-slate-100 px-2 py-0.5 rounded-md font-medium">
+                      <div className="absolute top-2.5 left-2.5 bg-black/70 backdrop-blur-xs text-[9px] text-white px-2 py-0.5 rounded-md font-medium">
                         {lang === 'fa' ? 'برای بزرگنمایی ضربه بزنید' : 'Tap to zoom'}
                       </div>
                       {mobileZoom && (
                         <div className="absolute inset-0 bg-black/45 pointer-events-none flex items-center justify-center z-30">
-                          <span className="bg-sky-600 text-white font-black text-[9px] px-2.5 py-1 rounded-md shadow-md animate-pulse">
+                          <span className="bg-[#123F8A] text-white font-bold text-[10px] px-3 py-1.5 rounded-md shadow-md animate-pulse">
                             {lang === 'fa' ? 'جهت خروج ضربه بزنید' : 'Tap to zoom out'}
                           </span>
                         </div>
@@ -7601,10 +7639,10 @@ export default function App() {
                   )}
 
                   {mobileImageTab === 'drawing' && (
-                    <div className="w-full h-44 bg-[#0a192f] flex flex-col items-center justify-center relative font-mono text-[9px] p-2 overflow-hidden">
+                    <div className="w-full h-48 sm:h-56 bg-[#0a192f] flex flex-col items-center justify-center relative font-mono text-[9px] p-2 overflow-hidden" dir="ltr">
                       <div className="absolute inset-0 opacity-[0.1] pointer-events-none bg-[linear-gradient(to_right,#38bdf8_1px,transparent_1px),linear-gradient(to_bottom,#38bdf8_1px,transparent_1px)] bg-[size:10px_10px]" />
                       
-                      <svg className="w-4/5 h-26 text-sky-400 stroke-current fill-none" viewBox="0 0 200 100">
+                      <svg className="w-4/5 h-28 text-sky-400 stroke-current fill-none" viewBox="0 0 200 100">
                         <rect x="40" y="25" width="120" height="50" strokeWidth="1.5" rx="2" />
                         <rect x="40" y="30" width="120" height="40" strokeWidth="1" strokeDasharray="3 3" opacity="0.7" />
                         <line x1="20" y1="50" x2="180" y2="50" stroke="#f97316" strokeWidth="0.75" strokeDasharray="5 2 1 2" />
@@ -7618,7 +7656,7 @@ export default function App() {
                         <text x="100" y="94" fill="#38bdf8" stroke="none" textAnchor="middle" fontSize="6">L = 6000mm</text>
                       </svg>
                       
-                      <div className="absolute top-2 left-2 bg-[#061833]/90 text-[8px] font-black text-blue-500 border border-slate-800 px-1.5 py-0.5 rounded-md uppercase">
+                      <div className="absolute top-2.5 left-2.5 bg-[#061833]/90 text-[8px] font-bold text-sky-400 border border-slate-800 px-2 py-0.5 rounded-md uppercase font-mono">
                         {lang === 'fa' ? 'نقشه ابعادی و تلورانس دیواره' : 'Dimensional Tolerances'}
                       </div>
                     </div>
@@ -7627,41 +7665,41 @@ export default function App() {
               </div>
 
               {/* INFORMATION ORGANIZATION - THREE TABS */}
-              <div className="flex border-b border-slate-200 sticky top-0 bg-[#f8fafc] z-10 py-2 gap-1">
+              <div className="flex border-b border-slate-200 sticky top-0 bg-slate-50 z-10 py-1 gap-1">
                 <button
                   type="button"
                   onClick={() => setMobileContentTab('overview')}
-                  className={`flex-1 pb-2 text-center text-xs font-black border-b-2 transition-all cursor-pointer ${mobileContentTab === 'overview' ? 'border-blue-500 text-sky-600 font-extrabold' : 'border-transparent text-slate-500 hover:text-slate-850'}`}
+                  className={`flex-1 py-2 min-h-[40px] text-center text-xs font-bold border-b-2 transition-all cursor-pointer touch-manipulation ${mobileContentTab === 'overview' ? 'border-[#123F8A] text-[#123F8A]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
                 >
-                  {lang === 'fa' ? '🔍 بررسی کلی' : 'Overview'}
+                  {lang === 'fa' ? 'بررسی کلی' : 'Overview'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMobileContentTab('specs')}
-                  className={`flex-1 pb-2 text-center text-xs font-black border-b-2 transition-all cursor-pointer ${mobileContentTab === 'specs' ? 'border-blue-500 text-sky-600 font-extrabold' : 'border-transparent text-slate-500 hover:text-slate-850'}`}
+                  className={`flex-1 py-2 min-h-[40px] text-center text-xs font-bold border-b-2 transition-all cursor-pointer touch-manipulation ${mobileContentTab === 'specs' ? 'border-[#123F8A] text-[#123F8A]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
                 >
-                  {lang === 'fa' ? '⚙️ مشخصات ابعادی' : 'Technical Specs'}
+                  {lang === 'fa' ? 'مشخصات فنی' : 'Technical Specs'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setMobileContentTab('docs')}
-                  className={`flex-1 pb-2 text-center text-xs font-black border-b-2 transition-all cursor-pointer ${mobileContentTab === 'docs' ? 'border-blue-500 text-sky-600 font-extrabold' : 'border-transparent text-slate-500 hover:text-slate-850'}`}
+                  className={`flex-1 py-2 min-h-[40px] text-center text-xs font-bold border-b-2 transition-all cursor-pointer touch-manipulation ${mobileContentTab === 'docs' ? 'border-[#123F8A] text-[#123F8A]' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
                 >
-                  {lang === 'fa' ? '📜 اسناد و تاییدیه' : 'Standards & Docs'}
+                  {lang === 'fa' ? 'اسناد و استاندارد' : 'Standards & Docs'}
                 </button>
               </div>
 
               {/* TAB CONTENT */}
-              <div className="space-y-4">
+              <div className="space-y-3.5">
                 {mobileContentTab === 'overview' && (
-                  <div className="space-y-4 animate-fade-in text-right">
+                  <div className="space-y-3.5 animate-fade-in text-start">
                     
                     {/* SECTION 5: ADVANTAGES (Clean Checklist Style) */}
                     <div className="space-y-2">
-                      <span className="text-[10px] text-slate-500 font-black block uppercase tracking-wider">
-                        {lang === 'fa' ? '🌟 مزایای مهندسی ممتاز کارخانه' : '🌟 Premium Engineering Advantages'}
+                      <span className="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">
+                        {lang === 'fa' ? 'مزایای مهندسی ممتاز کارخانه' : 'Premium Engineering Advantages'}
                       </span>
-                      <div className="grid grid-cols-1 gap-2 bg-white border border-slate-200/80 rounded-2xl p-3.5 shadow-xs">
+                      <div className="grid grid-cols-1 gap-2 bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-xs">
                         {(() => {
                           const benefits = (lang === 'fa' ? activeProductDetail.featuresFa : activeProductDetail.featuresEn).map((ft, idx) => {
                             const icons = [ShieldCheck, Activity, Cpu, Award];
@@ -7671,12 +7709,12 @@ export default function App() {
 
                           return benefits.map((b, idx) => {
                             return (
-                              <div key={idx} className="flex gap-3 items-start py-1.5 border-b border-slate-100 last:border-b-0">
+                              <div key={idx} className="flex gap-2.5 items-start py-1.5 border-b border-slate-100 last:border-b-0">
                                 <div className="w-5 h-5 rounded-md bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 text-emerald-600 mt-0.5">
                                   <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                                 </div>
-                                <div className="flex-1 text-right">
-                                  <span className="text-[11px] text-slate-700 font-bold leading-relaxed">{b.text}</span>
+                                <div className="flex-1 text-start">
+                                  <span className="text-xs text-slate-700 font-medium leading-relaxed">{b.text}</span>
                                 </div>
                               </div>
                             );
@@ -7686,28 +7724,28 @@ export default function App() {
                     </div>
 
                     {/* SECTION 4: SIMULATOR COMPATIBILITY CARD */}
-                    <div className="bg-[#061833] text-white border border-slate-850 rounded-2xl p-4.5 space-y-3.5 shadow-md relative overflow-hidden">
+                    <div className="bg-[#061833] text-white border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3 shadow-md relative overflow-hidden text-start">
                       {/* Subtle grid pattern for premium touch */}
                       <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[linear-gradient(to_right,#ffffff_1px,transparent_1px),linear-gradient(to_bottom,#ffffff_1px,transparent_1px)] bg-[size:12px_12px]" />
                       
                       <div className="flex items-center gap-2.5 relative z-10">
-                        <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-500 shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-sky-400 shrink-0">
                           <Calculator className="w-4.5 h-4.5 animate-pulse" />
                         </div>
-                        <div className="text-right">
-                          <h4 className="text-xs font-black text-sky-400">
+                        <div className="text-start">
+                          <h4 className="text-xs font-bold text-sky-400">
                             {lang === 'fa' ? 'بررسی سازگاری در شبیه‌ساز' : 'Check Compatibility in Simulator'}
                           </h4>
-                          <p className="text-[9px] text-slate-400 leading-tight">
-                            {lang === 'fa' ? 'محاسبه فوری افت اصطکاک جریان زنده و مقاومت خمشی مکانیکی' : 'Test hydro-thermal decay and mechanical properties instantly.'}
+                          <p className="text-[10px] text-slate-400 leading-tight">
+                            {lang === 'fa' ? 'محاسبه فوری افت فشار جریان و مقاومت هیدرولیکی' : 'Test hydro-thermal decay and mechanical properties.'}
                           </p>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 bg-[#020a13] border border-slate-800 p-2.5 rounded-xl text-center text-[10px] font-mono text-white relative z-10">
+                      <div className="grid grid-cols-3 gap-2 bg-[#020a13] border border-slate-800 p-2.5 rounded-xl text-center text-[10px] font-mono text-white relative z-10" dir="ltr">
                         <div>
-                          <span className="text-[8px] text-slate-500 block mb-0.5 uppercase tracking-wider">{lang === 'fa' ? 'کالیبر' : 'Diameter'}</span>
-                          <span className="font-extrabold text-slate-200">
+                          <span className="text-[8px] text-slate-400 block mb-0.5 uppercase tracking-wider">{lang === 'fa' ? 'قطر' : 'Diameter'}</span>
+                          <span className="font-bold text-slate-200">
                             {activeProductDetail.id === 'steel_industrial_106' ? '400 mm' :
                              activeProductDetail.id === 'stainless_process_316' ? '250 mm' :
                              activeProductDetail.id === 'hdpe_agricultural_100' ? '90 mm' :
@@ -7715,8 +7753,8 @@ export default function App() {
                           </span>
                         </div>
                         <div className="border-x border-slate-800">
-                          <span className="text-[8px] text-slate-500 block mb-0.5 uppercase tracking-wider">{lang === 'fa' ? 'فشار فرضی' : 'Pressure'}</span>
-                          <span className="font-extrabold text-sky-400">
+                          <span className="text-[8px] text-slate-400 block mb-0.5 uppercase tracking-wider">{lang === 'fa' ? 'فشار' : 'Pressure'}</span>
+                          <span className="font-bold text-sky-400">
                             {activeProductDetail.id === 'steel_industrial_106' ? '100 Bar' :
                              activeProductDetail.id === 'stainless_process_316' ? '40 Bar' :
                              activeProductDetail.id === 'hdpe_agricultural_100' ? '16 Bar' :
@@ -7724,17 +7762,18 @@ export default function App() {
                           </span>
                         </div>
                         <div>
-                          <span className="text-[8px] text-slate-500 block mb-0.5 uppercase tracking-wider">{lang === 'fa' ? 'محیط کاربردی' : 'Application'}</span>
-                          <span className="font-extrabold truncate block text-slate-200">
+                          <span className="text-[8px] text-slate-400 block mb-0.5 uppercase tracking-wider">{lang === 'fa' ? 'کاربرد' : 'Application'}</span>
+                          <span className="font-bold truncate block text-slate-200">
                             {activeProductDetail.id === 'steel_industrial_106' ? (lang === 'fa' ? 'پالایشگاهی' : 'Refinery') :
                              activeProductDetail.id === 'stainless_process_316' ? (lang === 'fa' ? 'دریایی' : 'Marine') :
-                             activeProductDetail.id === 'hdpe_agricultural_100' ? (lang === 'fa' ? 'زراعی' : 'Agriculture') :
-                             activeProductDetail.id === 'grp_composite_special' ? (lang === 'fa' ? 'شهری' : 'Municipal') : (lang === 'fa' ? 'زهکشی' : 'Drainage')}
+                             activeProductDetail.id === 'hdpe_agricultural_100' ? (lang === 'fa' ? 'زراعی' : 'Agri') :
+                             activeProductDetail.id === 'grp_composite_special' ? (lang === 'fa' ? 'شهری' : 'Municipal') : (lang === 'fa' ? 'زهکشی' : 'Drain')}
                           </span>
                         </div>
                       </div>
 
                       <button
+                        type="button"
                         onClick={() => {
                           if (activeProductDetail) {
                             const prod = activeProductDetail;
@@ -7742,34 +7781,34 @@ export default function App() {
                             enterSimulatorWithProduct(prod);
                           }
                         }}
-                        className="w-full bg-sky-600 hover:bg-blue-700 text-white text-[10px] sm:text-xs font-black py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer relative z-10 shadow-md shadow-sky-600/10"
+                        className="w-full min-h-[42px] bg-sky-600 hover:bg-sky-500 active:bg-sky-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer relative z-10 shadow-xs touch-manipulation"
                       >
                         <Calculator className="w-4 h-4 text-white shrink-0" />
-                        <span>{lang === 'fa' ? 'باز کردن در شبیه‌ساز' : 'Open in simulator'}</span>
+                        <span>{lang === 'fa' ? 'باز کردن در شبیه‌ساز مهندسی' : 'Open in Engineering Simulator'}</span>
                       </button>
                     </div>
                   </div>
                 )}
 
                 {mobileContentTab === 'specs' && (
-                  <div className="space-y-3 animate-fade-in text-right">
-                    <span className="text-[10px] text-slate-500 font-black tracking-wider block uppercase">
-                      {lang === 'fa' ? '📋 مشخصات ابعادی و متالورژیکی' : '📋 Dimensional & Metallurgical Specs'}
+                  <div className="space-y-2.5 animate-fade-in text-start">
+                    <span className="text-[10px] text-slate-500 font-bold tracking-wider block uppercase">
+                      {lang === 'fa' ? 'مشخصات ابعادی و متالورژیکی' : 'Dimensional & Metallurgical Specs'}
                     </span>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {getSharedProductSpecs(activeProductDetail.id, lang).map((s, idx) => {
                         const Icon = s.icon;
                         return (
                           <div 
                             key={idx} 
-                            className="bg-white border border-slate-200 rounded-xl p-3 flex flex-col justify-between text-right shadow-xs hover:border-slate-300 transition-all duration-200"
+                            className="bg-white border border-slate-200/90 rounded-xl p-3 flex justify-between items-center text-start shadow-xs hover:border-slate-300 transition-all duration-150"
                           >
-                            <div className="flex items-center gap-1.5 text-slate-400 mb-1.5 self-start">
-                              <Icon className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                              <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider">{s.label}</span>
+                            <div className="flex items-center gap-2 text-slate-600">
+                              <Icon className="w-3.5 h-3.5 text-[#123F8A] shrink-0" />
+                              <span className="text-xs font-semibold text-slate-600">{s.label}</span>
                             </div>
-                            <span className="text-xs sm:text-sm font-black text-slate-900 leading-normal select-text">
-                              {s.val}
+                            <span className="text-xs font-bold text-slate-900 leading-normal select-text font-mono" dir="ltr">
+                              {s.val} {s.unit}
                             </span>
                           </div>
                         );
@@ -7779,25 +7818,25 @@ export default function App() {
                 )}
 
                 {mobileContentTab === 'docs' && (
-                  <div className="space-y-3.5 animate-fade-in text-right">
+                  <div className="space-y-3 animate-fade-in text-start">
                     {/* Standards Table */}
-                    <div className="bg-white border border-slate-200 p-3.5 rounded-xl space-y-3 shadow-xs">
-                      <h4 className="text-[11px] font-black text-sky-600 flex items-center gap-1.5 self-start">
-                        <ShieldCheck className="w-4 h-4 text-blue-500" />
+                    <div className="bg-white border border-slate-200/90 p-3.5 rounded-xl space-y-2.5 shadow-xs">
+                      <h4 className="text-xs font-bold text-[#123F8A] flex items-center gap-1.5 self-start">
+                        <ShieldCheck className="w-4 h-4 text-[#123F8A]" />
                         <span>{lang === 'fa' ? 'استانداردهای مرجع تولید' : 'Production Reference Standards'}</span>
                       </h4>
                       <div className="space-y-2 text-xs text-slate-700">
                         <div className="flex justify-between border-b border-slate-100 pb-2">
                           <span className="text-slate-500">{lang === 'fa' ? 'مدیریت کیفیت کارخانه' : 'Quality Management'}</span>
-                          <span className="font-mono font-bold text-slate-800">ISO 9001:2015</span>
+                          <span className="font-mono font-bold text-slate-800" dir="ltr">ISO 9001:2015</span>
                         </div>
                         <div className="flex justify-between border-b border-slate-100 pb-2">
                           <span className="text-slate-500">{lang === 'fa' ? 'انطباق محیط زیستی' : 'Environmental Compliance'}</span>
-                          <span className="font-mono font-bold text-slate-800">ISO 14001:2015</span>
+                          <span className="font-mono font-bold text-slate-800" dir="ltr">ISO 14001:2015</span>
                         </div>
                         <div className="flex justify-between pt-0.5">
                           <span className="text-slate-500">{lang === 'fa' ? 'استاندارد بازرسی فنی محصول' : 'Product Inspections'}</span>
-                          <span className="font-mono text-sky-600 font-extrabold">
+                          <span className="font-mono text-[#123F8A] font-bold" dir="ltr">
                             {activeProductDetail.id === 'steel_industrial_106' ? 'API 5L Gr. B / ASME' :
                              activeProductDetail.id === 'stainless_process_316' ? 'ASTM A312 / AISI' :
                              activeProductDetail.id === 'hdpe_agricultural_100' ? 'DIN 8074 / ISO 4427' :
@@ -7808,23 +7847,23 @@ export default function App() {
                     </div>
 
                     {/* Quality Lab report */}
-                    <div className="bg-white border border-slate-200 p-3.5 rounded-xl space-y-3 shadow-xs">
-                      <h4 className="text-[11px] font-black text-sky-600 flex items-center gap-1.5 self-start">
-                        <CheckCircle className="w-4 h-4 text-blue-500" />
+                    <div className="bg-white border border-slate-200/90 p-3.5 rounded-xl space-y-2.5 shadow-xs">
+                      <h4 className="text-xs font-bold text-[#123F8A] flex items-center gap-1.5 self-start">
+                        <CheckCircle className="w-4 h-4 text-[#123F8A]" />
                         <span>{lang === 'fa' ? 'تاییدیه کیفی و گواهینامه‌ها' : 'Metallurgical Quality Certification'}</span>
                       </h4>
                       <div className="space-y-2 text-xs text-slate-700">
-                        <div className="flex justify-between items-center bg-slate-50 border border-slate-100 p-2 rounded-lg">
+                        <div className="flex justify-between items-center bg-slate-50 border border-slate-150 p-2 rounded-lg">
                           <span className="text-slate-600">{lang === 'fa' ? 'تست هیدروستاتیک تحت فشار' : '100% Hydro-Leak Pressure Test'}</span>
-                          <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[8.5px] font-black uppercase">PASSED</span>
+                          <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold font-mono">PASSED</span>
                         </div>
-                        <div className="flex justify-between items-center bg-slate-50 border border-slate-100 p-2 rounded-lg">
+                        <div className="flex justify-between items-center bg-slate-50 border border-slate-150 p-2 rounded-lg">
                           <span className="text-slate-600">{lang === 'fa' ? 'تست غیرمخرب جریان گردابی' : 'Eddy Current NDT'}</span>
-                          <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[8.5px] font-black uppercase">PASSED</span>
+                          <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold font-mono">PASSED</span>
                         </div>
-                        <div className="flex justify-between items-center bg-slate-50 border border-slate-100 p-2 rounded-lg">
+                        <div className="flex justify-between items-center bg-slate-50 border border-slate-150 p-2 rounded-lg">
                           <span className="text-slate-600">{lang === 'fa' ? 'تست مقاومت هوازدگی و ضربه' : 'Impact / Weathering Fatigue'}</span>
-                          <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[8.5px] font-black uppercase">PASSED</span>
+                          <span className="bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold font-mono">PASSED</span>
                         </div>
                       </div>
                     </div>
@@ -7834,7 +7873,7 @@ export default function App() {
             </div>
 
             {/* Sticky Bottom Action Bar */}
-            <div className="absolute bottom-0 inset-x-0 p-3.5 border-t border-slate-800 bg-[#061833] flex flex-col gap-2 z-10 w-full shrink-0 shadow-[0_-8px_30px_rgba(0,0,0,0.3)]">
+            <div className="absolute bottom-0 inset-x-0 p-3 sm:p-3.5 border-t border-slate-800 bg-[#061833] flex flex-col gap-2 z-10 w-full shrink-0 shadow-[0_-8px_30px_rgba(0,0,0,0.35)] pb-safe">
               <div className="grid grid-cols-2 gap-2.5 w-full">
                 {/* 1. Add to Quotation (Primary) */}
                 <button
@@ -7846,10 +7885,10 @@ export default function App() {
                     setMobileImageTab('photo');
                     setMobileContentTab('overview');
                   }}
-                  className="w-full bg-[#3B82B6] hover:bg-[#c2410c] text-white text-[11px] font-black py-3 px-2 rounded-xl flex items-center justify-center gap-1 transition cursor-pointer"
+                  className="w-full min-h-[44px] bg-[#123F8A] hover:bg-blue-800 active:bg-blue-900 text-white text-xs sm:text-[13px] font-bold py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer shadow-xs touch-manipulation"
                 >
-                  <ShoppingCart className="w-3.5 h-3.5 text-white shrink-0" />
-                  <span>{lang === 'fa' ? 'افزودن به سبد خرید' : 'Add to Cart'}</span>
+                  <ShoppingCart className="w-4 h-4 text-white shrink-0" />
+                  <span className="truncate">{lang === 'fa' ? 'افزودن به پیش‌فاکتور' : 'Add to Proforma'}</span>
                 </button>
 
                 {/* 2. Technical Consultation (Secondary) */}
@@ -7869,10 +7908,10 @@ export default function App() {
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     triggerAlert(lang === 'fa' ? 'محصول انتخاب شد. لطفا شماره تماس خود را وارد نمایید.' : 'Product selected. Please provide your callback details.', 'info');
                   }}
-                  className="w-full bg-[#0f395c] hover:bg-[#154c77] text-white text-[11px] font-black py-3 px-2 rounded-xl flex items-center justify-center gap-1 transition cursor-pointer"
+                  className="w-full min-h-[44px] bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-white text-xs sm:text-[13px] font-bold py-2.5 px-2 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer border border-slate-700 shadow-xs touch-manipulation"
                 >
-                  <Mail className="w-3.5 h-3.5 text-blue-500 shrink-0" />
-                  <span>{lang === 'fa' ? 'درخواست مشاوره فنی' : 'Technical Consultation'}</span>
+                  <Mail className="w-4 h-4 text-sky-400 shrink-0" />
+                  <span className="truncate">{lang === 'fa' ? 'مشاوره فنی' : 'Consultation'}</span>
                 </button>
               </div>
             </div>
@@ -8046,19 +8085,20 @@ export default function App() {
           initial={{ opacity: 0, y: 50, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.95 }}
-          className="fixed bottom-6 right-6 z-50 max-w-sm w-[calc(100%-3rem)] bg-slate-900 border-l-4 border-blue-500 rounded-xl shadow-2xl p-4 flex items-start gap-3 text-white border border-slate-800 backdrop-blur-md"
+          dir={lang === 'fa' ? 'rtl' : 'ltr'}
+          className={`fixed bottom-6 ${lang === 'fa' ? 'left-4 sm:left-6 sm:right-auto' : 'right-4 sm:right-6 sm:left-auto'} left-4 right-4 z-[110] max-w-sm bg-slate-900 ${lang === 'fa' ? 'border-r-4' : 'border-l-4'} border-blue-500 rounded-xl shadow-2xl p-3.5 sm:p-4 flex items-start gap-3 text-white border border-slate-800 backdrop-blur-md`}
         >
-          <div className="p-1 rounded-lg bg-sky-600/20 text-blue-500 shrink-0 mt-0.5">
+          <div className="p-1 rounded-lg bg-sky-600/20 text-blue-400 shrink-0 mt-0.5">
             {customAlert.type === 'success' ? (
-              <CheckCircle className="w-5 h-5" />
+              <CheckCircle className="w-5 h-5 text-emerald-400" />
             ) : customAlert.type === 'error' ? (
-              <X className="w-5 h-5 text-red-500" />
+              <X className="w-5 h-5 text-rose-400" />
             ) : (
-              <Info className="w-5 h-5" />
+              <Info className="w-5 h-5 text-sky-400" />
             )}
           </div>
-          <div className="flex-1 space-y-1 text-left">
-            <h4 className="text-[10px] font-black tracking-widest uppercase text-slate-400">
+          <div className="flex-1 space-y-0.5 text-start min-w-0">
+            <h4 className="text-[10px] font-black tracking-widest uppercase text-slate-400 font-mono">
               {lang === 'fa' ? 'اطلاعیه سیستم زال' : 'ZAL SYSTEM ANNOUNCEMENT'}
             </h4>
             <p className="text-xs font-semibold leading-relaxed text-slate-200">
@@ -8067,7 +8107,8 @@ export default function App() {
           </div>
           <button
             onClick={() => setCustomAlert(prev => prev ? { ...prev, isOpen: false } : null)}
-            className="text-slate-400 hover:text-white transition p-1 rounded hover:bg-slate-800 shrink-0"
+            className="text-slate-400 hover:text-white transition p-1.5 rounded-md hover:bg-slate-800 shrink-0 cursor-pointer"
+            aria-label="Close alert"
           >
             <X className="w-4 h-4" />
           </button>

@@ -135,6 +135,8 @@ export default function PipeSimulator({
   });
 
   const dragStart = useRef({ x: 0, y: 0 });
+  const touchDistStartRef = useRef<number>(0);
+  const zoomStartRef = useRef<number>(1.0);
   const prevConfigRef = useRef<PipeConfig>(config);
 
   // Interpolated geometry state for smooth 500ms morphing transitions
@@ -248,28 +250,50 @@ export default function PipeSimulator({
       setIsDragging(true);
       isTransitioningCamera.current = false;
       dragStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    } else if (e.touches.length === 2) {
+      setIsDragging(false);
+      isTransitioningCamera.current = false;
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      touchDistStartRef.current = dist;
+      zoomStartRef.current = zoom;
     }
   };
 
   const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
-    if (isCinematicScanning || !isDragging || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - dragStart.current.x;
-    const dy = e.touches[0].clientY - dragStart.current.y;
+    if (isCinematicScanning) return;
+    if (e.touches.length === 1 && isDragging) {
+      const dx = e.touches[0].clientX - dragStart.current.x;
+      const dy = e.touches[0].clientY - dragStart.current.y;
 
-    if (isPanMode) {
-      setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
-    } else {
-      rotYRef.current += dx * 0.007;
-      rotXRef.current = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, rotXRef.current + dy * 0.007));
-      setRotY(rotYRef.current);
-      setRotX(rotXRef.current);
-      targetRotXRef.current = rotXRef.current;
-      targetRotYRef.current = rotYRef.current;
+      if (isPanMode) {
+        setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
+      } else {
+        rotYRef.current += dx * 0.007;
+        rotXRef.current = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, rotXRef.current + dy * 0.007));
+        setRotY(rotYRef.current);
+        setRotX(rotXRef.current);
+        targetRotXRef.current = rotXRef.current;
+        targetRotYRef.current = rotYRef.current;
+      }
+      dragStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    } else if (e.touches.length === 2 && touchDistStartRef.current > 0) {
+      const dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      const ratio = dist / touchDistStartRef.current;
+      const newZoom = Math.min(2.4, Math.max(0.4, zoomStartRef.current * ratio));
+      setZoom(newZoom);
     }
-    dragStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
 
-  const handleTouchEnd = () => setIsDragging(false);
+  const handleTouchEnd = () => {
+    setIsDragging(false);
+    touchDistStartRef.current = 0;
+  };
 
   // Camera Controls
   const rotateLeft = () => { 
@@ -582,9 +606,9 @@ export default function PipeSimulator({
       const cy = canvas.height / 2 + pan.y;
 
       // 4. COORDINATE AXIS TRIAD (Clean Isometric Origin)
-      const axisLen = 20;
-      const origX = pad + 18;
-      const origY = canvas.height - pad - 42;
+      const axisLen = 18;
+      const origX = pad + 14;
+      const origY = canvas.height - pad - 24;
 
       ctx.strokeStyle = '#ef4444';
       ctx.beginPath(); ctx.moveTo(origX, origY); ctx.lineTo(origX + axisLen, origY); ctx.stroke();
@@ -595,8 +619,8 @@ export default function PipeSimulator({
       ctx.fillStyle = '#10b981'; ctx.fillText('Y', origX - 2, origY - axisLen - 3);
 
       ctx.strokeStyle = '#38bdf8';
-      ctx.beginPath(); ctx.moveTo(origX, origY); ctx.lineTo(origX - 10, origY + 10); ctx.stroke();
-      ctx.fillStyle = '#38bdf8'; ctx.fillText('Z', origX - 16, origY + 16);
+      ctx.beginPath(); ctx.moveTo(origX, origY); ctx.lineTo(origX - 9, origY + 9); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.fillText('Z', origX - 15, origY + 15);
 
       // -----------------------------------------------------------------
       // EMPTY STATE: BLUEPRINT WIREFRAME
@@ -647,20 +671,20 @@ export default function PipeSimulator({
       const curLen = currentGeom.current.len;
       const sdrRatioVal = (curOD / curThick).toFixed(1);
 
-      // Model Scale Factor (Calculated for comfortable framing)
+      // Model Scale Factor (Intelligently framed for 65–75% safe canvas coverage)
       const isMobile = canvas.width < 640;
       const isTablet = canvas.width >= 640 && canvas.width < 1024;
-      const baseScale = isMobile ? 1.30 : isTablet ? 1.65 : 1.95;
+      const baseScale = isMobile ? 1.14 : isTablet ? 1.45 : 1.74;
       const effectiveZoom = zoom * baseScale;
 
       const normDiameter = Math.max(0.15, Math.min(1.0, curOD / 1200));
-      const baseRadiusOut = (32 + normDiameter * 56) * effectiveZoom;
+      const baseRadiusOut = (26 + normDiameter * 42) * effectiveZoom;
       const normThickness = Math.max(0.08, Math.min(0.42, curThick / curOD));
       const vizThickness = Math.max(3.5, baseRadiusOut * normThickness * 1.8);
       const baseRadiusIn = Math.max(6, baseRadiusOut - vizThickness);
       
       const normLength = Math.max(0.2, Math.min(1.0, curLen / 12));
-      const cPipeLength = (135 + normLength * 135) * effectiveZoom;
+      const cPipeLength = (112 + normLength * 96) * effectiveZoom;
 
       const cosX = Math.cos(rotXRef.current);
       const sinX = Math.sin(rotXRef.current);
@@ -676,7 +700,7 @@ export default function PipeSimulator({
 
         return {
           x: cx + rXx,
-          y: cy + rXy,
+          y: cy + rXy + (isMobile ? -6 : 0),
           depth: rXz,
         };
       };
@@ -987,92 +1011,107 @@ export default function PipeSimulator({
       // CAD CALLOUTS & DIMENSION OVERLAYS (Controlled by showAnnotations)
       // -----------------------------------------------------------------
       if (showAnnotations) {
-        ctx.font = '10px JetBrains Mono, monospace';
+        ctx.font = isMobile ? '9px JetBrains Mono, monospace' : '10px JetBrains Mono, monospace';
 
-        // Callout 1: Outer Diameter (OD)
+        const frontCenter = frontDisc.center;
+
+        // Callout 1: Outer Diameter (OD) - CAD Leader Line projecting outward
         const isODActive = activeDimension === 'od';
-        const odPoint = frontDisc.outer[Math.floor(numPointsPerDisc * 0.75)];
-        const lOffX1 = isMobile ? 22 : 42;
-        const lOffY1 = isMobile ? -18 : -32;
-        const lineEndX1 = odPoint.x + lOffX1 + (isMobile ? 32 : 55);
+        const odIdx = Math.floor(numPointsPerDisc * 0.82);
+        const odPoint = frontDisc.outer[odIdx];
+        const odDx = odPoint.x - frontCenter.x;
+        const odDy = odPoint.y - frontCenter.y;
+        const odDist = Math.hypot(odDx, odDy) || 1;
+        const odNx = odDx / odDist;
+        const odNy = odDy / odDist;
+        
+        const odElbowX = odPoint.x + odNx * (isMobile ? 22 : 36);
+        const odElbowY = odPoint.y + odNy * (isMobile ? 22 : 36);
+        const odArmLen = isMobile ? 42 : 56;
+        const odEndX = odElbowX + (odNx >= 0 ? odArmLen : -odArmLen);
 
-        ctx.strokeStyle = isODActive ? '#38bdf8' : 'rgba(56, 189, 248, 0.85)';
-        ctx.fillStyle = isODActive ? '#38bdf8' : 'rgba(56, 189, 248, 0.95)';
+        ctx.strokeStyle = isODActive ? '#38bdf8' : 'rgba(56, 189, 248, 0.75)';
+        ctx.fillStyle = isODActive ? '#38bdf8' : 'rgba(56, 189, 248, 0.9)';
         ctx.lineWidth = isODActive ? 2 : 1;
 
-        ctx.beginPath(); ctx.arc(odPoint.x, odPoint.y, isODActive ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(odPoint.x, odPoint.y); ctx.lineTo(odPoint.x + lOffX1, odPoint.y + lOffY1); ctx.lineTo(lineEndX1, odPoint.y + lOffY1); ctx.stroke();
+        ctx.beginPath(); ctx.arc(odPoint.x, odPoint.y, isODActive ? 4 : 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(odPoint.x, odPoint.y); ctx.lineTo(odElbowX, odElbowY); ctx.lineTo(odEndX, odElbowY); ctx.stroke();
         
-        if (isODActive) {
-          ctx.fillStyle = 'rgba(14, 165, 233, 0.15)';
-          ctx.fillRect(odPoint.x + lOffX1 + 2, odPoint.y + lOffY1 - 14, 75, 16);
-          ctx.fillStyle = '#38bdf8';
-        }
-        ctx.fillText(`OD: ${curOD.toFixed(0)}mm`, odPoint.x + lOffX1 + 4, odPoint.y + lOffY1 - 4);
+        const odTextX = odNx >= 0 ? odElbowX + 4 : odEndX + 4;
+        ctx.fillText(`OD: ${curOD.toFixed(0)}mm`, odTextX, odElbowY - 4);
 
-        // Callout 2: Wall Thickness (e) & SDR
+        // Callout 2: Wall Thickness (e) & SDR - Opposite Angle Leader Line
         const isThickActive = activeDimension === 'thickness';
-        const thickPoint = frontDisc.inner[Math.floor(numPointsPerDisc * 0.75)];
-        const lOffX2 = isMobile ? -22 : -42;
-        const lOffY2 = isMobile ? -18 : -32;
-        const lineEndX2 = thickPoint.x + lOffX2 - (isMobile ? 38 : 65);
+        const thickIdx = Math.floor(numPointsPerDisc * 0.32);
+        const thickPoint = frontDisc.inner[thickIdx];
+        const thDx = thickPoint.x - frontCenter.x;
+        const thDy = thickPoint.y - frontCenter.y;
+        const thDist = Math.hypot(thDx, thDy) || 1;
+        const thNx = thDx / thDist;
+        const thNy = thDy / thDist;
 
-        ctx.strokeStyle = isThickActive ? '#ff7a1a' : 'rgba(255, 122, 26, 0.85)';
-        ctx.fillStyle = isThickActive ? '#ff7a1a' : 'rgba(255, 122, 26, 0.95)';
+        const thElbowX = thickPoint.x + thNx * (isMobile ? 22 : 36);
+        const thElbowY = thickPoint.y + thNy * (isMobile ? 22 : 36);
+        const thArmLen = isMobile ? 54 : 70;
+        const thEndX = thElbowX + (thNx >= 0 ? thArmLen : -thArmLen);
+
+        ctx.strokeStyle = isThickActive ? '#ff7a1a' : 'rgba(255, 122, 26, 0.75)';
+        ctx.fillStyle = isThickActive ? '#ff7a1a' : 'rgba(255, 122, 26, 0.9)';
         ctx.lineWidth = isThickActive ? 2 : 1;
 
-        ctx.beginPath(); ctx.arc(thickPoint.x, thickPoint.y, isThickActive ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(thickPoint.x, thickPoint.y); ctx.lineTo(thickPoint.x + lOffX2, thickPoint.y + lOffY2); ctx.lineTo(lineEndX2, thickPoint.y + lOffY2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(thickPoint.x, thickPoint.y, isThickActive ? 4 : 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(thickPoint.x, thickPoint.y); ctx.lineTo(thElbowX, thElbowY); ctx.lineTo(thEndX, thElbowY); ctx.stroke();
         
-        if (isThickActive) {
-          ctx.fillStyle = 'rgba(255, 122, 26, 0.15)';
-          ctx.fillRect(lineEndX2, thickPoint.y + lOffY2 - 14, 90, 16);
-          ctx.fillStyle = '#ff7a1a';
-        }
-        ctx.fillText(`e: ${curThick.toFixed(1)}mm (SDR${sdrRatioVal})`, lineEndX2 + 4, thickPoint.y + lOffY2 - 4);
+        const thTextX = thNx >= 0 ? thElbowX + 4 : thEndX + 4;
+        ctx.fillText(`e: ${curThick.toFixed(1)}mm (SDR${sdrRatioVal})`, thTextX, thElbowY - 4);
 
-        // Callout 3: Inner Diameter (ID)
+        // Callout 3: Inner Diameter (ID) - In section/internal modes or when active
         if (viewMode === 'cross-section' || viewMode === 'internal' || activeDimension === 'id') {
           const isIDActive = activeDimension === 'id';
-          const idPoint = frontDisc.inner[Math.floor(numPointsPerDisc * 0.25)];
-          const lOffX3 = isMobile ? 20 : 35;
-          const lOffY3 = isMobile ? 18 : 30;
-          const lineEndX3 = idPoint.x + lOffX3 + (isMobile ? 25 : 48);
+          const idIdx = Math.floor(numPointsPerDisc * 0.08);
+          const idPoint = frontDisc.inner[idIdx];
+          const idDx = idPoint.x - frontCenter.x;
+          const idDy = idPoint.y - frontCenter.y;
+          const idDist = Math.hypot(idDx, idDy) || 1;
+          const idNx = idDx / idDist;
+          const idNy = idDy / idDist;
 
-          ctx.strokeStyle = isIDActive ? '#10b981' : 'rgba(16, 185, 129, 0.85)';
-          ctx.fillStyle = isIDActive ? '#10b981' : 'rgba(16, 185, 129, 0.95)';
+          const idElbowX = idPoint.x + idNx * (isMobile ? 18 : 28);
+          const idElbowY = idPoint.y + idNy * (isMobile ? 18 : 28);
+          const idArmLen = isMobile ? 42 : 54;
+          const idEndX = idElbowX + (idNx >= 0 ? idArmLen : -idArmLen);
+
+          ctx.strokeStyle = isIDActive ? '#10b981' : 'rgba(16, 185, 129, 0.75)';
+          ctx.fillStyle = isIDActive ? '#10b981' : 'rgba(16, 185, 129, 0.9)';
           ctx.lineWidth = isIDActive ? 2 : 1;
 
-          ctx.beginPath(); ctx.arc(idPoint.x, idPoint.y, isIDActive ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(idPoint.x, idPoint.y); ctx.lineTo(idPoint.x + lOffX3, idPoint.y + lOffY3); ctx.lineTo(lineEndX3, idPoint.y + lOffY3); ctx.stroke();
+          ctx.beginPath(); ctx.arc(idPoint.x, idPoint.y, isIDActive ? 4 : 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(idPoint.x, idPoint.y); ctx.lineTo(idElbowX, idElbowY); ctx.lineTo(idEndX, idElbowY); ctx.stroke();
           
-          if (isIDActive) {
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
-            ctx.fillRect(idPoint.x + lOffX3 + 2, idPoint.y + lOffY3 - 14, 70, 16);
-            ctx.fillStyle = '#10b981';
-          }
-          ctx.fillText(`ID: ${innerDiam.toFixed(1)}mm`, idPoint.x + lOffX3 + 4, idPoint.y + lOffY3 - 4);
+          const idTextX = idNx >= 0 ? idElbowX + 4 : idEndX + 4;
+          ctx.fillText(`ID: ${innerDiam.toFixed(1)}mm`, idTextX, idElbowY - 4);
         }
 
-        // Callout 4: Pipe Length (L)
+        // Callout 4: Pipe Length (L) - Clean offset below the pipe axis
         const isLenActive = activeDimension === 'length';
         const lenStart = discs[0].center;
         const lenEnd = discs[numDiscs].center;
-        const dimYOff = isMobile ? 24 : 38;
+        const maxDiscRadius = baseRadiusOut;
+        const dimYOff = maxDiscRadius + (isMobile ? 22 : 32);
 
-        ctx.strokeStyle = isLenActive ? '#38bdf8' : 'rgba(148, 163, 184, 0.6)';
-        ctx.fillStyle = isLenActive ? '#38bdf8' : 'rgba(148, 163, 184, 0.85)';
+        ctx.strokeStyle = isLenActive ? '#38bdf8' : 'rgba(148, 163, 184, 0.5)';
+        ctx.fillStyle = isLenActive ? '#38bdf8' : 'rgba(148, 163, 184, 0.8)';
         ctx.lineWidth = isLenActive ? 2 : 1;
 
         ctx.beginPath();
         ctx.moveTo(lenStart.x, lenStart.y + dimYOff);
         ctx.lineTo(lenEnd.x, lenEnd.y + dimYOff);
-        ctx.moveTo(lenStart.x, lenStart.y + dimYOff - 4); ctx.lineTo(lenStart.x, lenStart.y + dimYOff + 4);
-        ctx.moveTo(lenEnd.x, lenEnd.y + dimYOff - 4); ctx.lineTo(lenEnd.x, lenEnd.y + dimYOff + 4);
+        ctx.moveTo(lenStart.x, lenStart.y + dimYOff - 3); ctx.lineTo(lenStart.x, lenStart.y + dimYOff + 3);
+        ctx.moveTo(lenEnd.x, lenEnd.y + dimYOff - 3); ctx.lineTo(lenEnd.x, lenEnd.y + dimYOff + 3);
         ctx.stroke();
 
         const midLenX = (lenStart.x + lenEnd.x) / 2;
-        ctx.fillText(`L = ${curLen.toFixed(0)}.00m`, midLenX - 22, (lenStart.y + lenEnd.y) / 2 + dimYOff + 13);
+        ctx.fillText(`L = ${curLen.toFixed(0)}.00m`, midLenX - 20, (lenStart.y + lenEnd.y) / 2 + dimYOff + 11);
       }
 
       animId = requestAnimationFrame(renderFrame);
@@ -1083,17 +1122,18 @@ export default function PipeSimulator({
     return () => cancelAnimationFrame(animId);
   }, [config, zoom, pan, viewMode, autoRotate, isDragging, lightingEnv, lang, isEmptyState, showAnnotations, activeDimension]);
 
-  // Handle Container Resizing
+  // Handle Container Resizing (Measure exact viewport div)
   useEffect(() => {
     let animFrame: number;
     const handleResize = () => {
       animFrame = requestAnimationFrame(() => {
         const canvas = canvasRef.current;
-        const container = containerRef.current;
-        if (!canvas || !container) return;
+        if (!canvas) return;
+        const parent = canvas.parentElement;
+        if (!parent) return;
 
-        const w = container.clientWidth;
-        const h = container.clientHeight || 420;
+        const w = parent.clientWidth;
+        const h = parent.clientHeight || 300;
 
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
@@ -1103,8 +1143,9 @@ export default function PipeSimulator({
     };
 
     handleResize();
+    const parent = canvasRef.current?.parentElement;
     const observer = new ResizeObserver(handleResize);
-    if (containerRef.current) observer.observe(containerRef.current);
+    if (parent) observer.observe(parent);
 
     return () => {
       cancelAnimationFrame(animFrame);
@@ -1134,129 +1175,134 @@ export default function PipeSimulator({
       {/* 1. TOP TECHNICAL CAD TOOLBAR STRIP                                 */}
       {/* ------------------------------------------------------------------ */}
       {!hideHeaderBar && (
-        <div className="relative z-30 h-[46px] px-3 sm:px-4 border-b border-[#1E293B]/90 backdrop-blur-md bg-[#0A1220]/90 flex items-center justify-between gap-2 shrink-0 overflow-x-auto no-scrollbar">
+        <div className="relative z-30 h-10 px-2.5 sm:px-3.5 border-b border-[#1E293B]/80 backdrop-blur-md bg-[#0A1220]/95 flex items-center justify-between gap-2 shrink-0 overflow-x-auto no-scrollbar">
           
-          {/* Left: View Mode Tabs */}
-          <div className="flex items-center gap-2">
-            <div className="bg-[#0f172a] p-0.5 rounded-xl border border-slate-800 flex items-center gap-0.5 shrink-0 text-xs">
+          {/* Left: View Mode Segmented Selector + Presets */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+            <div className="bg-[#070D17] p-0.5 rounded-lg border border-slate-800/80 flex items-center gap-0.5 shrink-0 text-xs shadow-xs">
               <button
                 type="button"
                 onClick={() => handleSetViewMode('3d')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all duration-150 cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                className={`h-7 px-2.5 rounded-md text-[10px] sm:text-[11px] font-mono font-bold transition-all duration-150 cursor-pointer shrink-0 flex items-center gap-1.5 ${
                   viewMode === '3d'
-                    ? 'bg-[#123F8A] text-white shadow-xs border border-[#38BDF8]/40'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'bg-[#123F8A] text-white shadow-2xs border border-sky-400/40'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
                 title={isFa ? 'نمای سه‌بعدی کامل' : '3D CAD Model View'}
               >
-                <Box className="w-3.5 h-3.5 text-[#38BDF8]" />
-                <span>{isFa ? 'مدل ۳D' : '3D Model'}</span>
+                <Box className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+                <span>{isFa ? '۳D' : '3D'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSetViewMode('cross-section')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all duration-150 cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                className={`h-7 px-2.5 rounded-md text-[10px] sm:text-[11px] font-mono font-bold transition-all duration-150 cursor-pointer shrink-0 flex items-center gap-1.5 ${
                   viewMode === 'cross-section'
-                    ? 'bg-[#123F8A] text-white shadow-xs border border-[#38BDF8]/40'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'bg-[#123F8A] text-white shadow-2xs border border-sky-400/40'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
                 title={isFa ? 'برش مقطع طولی و عرضی دیواره' : 'Section Cut View'}
               >
-                <Scissors className="w-3.5 h-3.5 text-[#FF7A1A]" />
+                <Scissors className="w-3.5 h-3.5 text-[#FF7A1A] shrink-0" />
                 <span>{isFa ? 'مقطع' : 'Section'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSetViewMode('stress')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all duration-150 cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                className={`h-7 px-2.5 rounded-md text-[10px] sm:text-[11px] font-mono font-bold transition-all duration-150 cursor-pointer shrink-0 flex items-center gap-1.5 ${
                   viewMode === 'stress'
-                    ? 'bg-[#123F8A] text-white shadow-xs border border-[#38BDF8]/40'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'bg-[#123F8A] text-white shadow-2xs border border-sky-400/40'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
                 title={isFa ? 'تحلیل المان محدود تنش هیدرواستاتیک' : 'FEA Stress Analysis'}
               >
-                <Gauge className="w-3.5 h-3.5 text-emerald-400" />
-                <span>{isFa ? 'تنش FEA' : 'FEA Stress'}</span>
+                <Gauge className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>{isFa ? 'تنش' : 'FEA'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSetViewMode('flow')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all duration-150 cursor-pointer shrink-0 flex items-center gap-1.5 ${
+                className={`h-7 px-2.5 rounded-md text-[10px] sm:text-[11px] font-mono font-bold transition-all duration-150 cursor-pointer shrink-0 flex items-center gap-1.5 ${
                   viewMode === 'flow'
-                    ? 'bg-[#123F8A] text-white shadow-xs border border-[#38BDF8]/40'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'bg-[#123F8A] text-white shadow-2xs border border-sky-400/40'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
                 title={isFa ? 'دینامیک محاسباتی جریان سیال' : 'CFD Hydro Flow'}
               >
-                <Droplets className="w-3.5 h-3.5 text-[#38BDF8]" />
-                <span>{isFa ? 'جریان CFD' : 'CFD Flow'}</span>
+                <Droplets className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+                <span>{isFa ? 'جریان' : 'Flow'}</span>
               </button>
             </div>
 
-            {/* Camera Presets Selector */}
-            <div className="hidden md:flex items-center bg-[#0f172a] p-0.5 rounded-xl border border-slate-800 text-[10px] font-mono">
+            {/* Camera Presets Selector (Desktop / Tablet CAD Controls) */}
+            <div className="hidden md:flex items-center bg-[#070D17] p-0.5 rounded-lg border border-slate-800/80 text-[10px] font-mono shadow-xs">
               <button
                 type="button"
                 onClick={() => applyPreset('iso')}
-                className={`px-2 py-0.5 rounded-md transition font-semibold cursor-pointer ${
-                  activePreset === 'iso' ? 'bg-slate-800 text-sky-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                className={`h-7 px-2.5 rounded transition font-semibold cursor-pointer ${
+                  activePreset === 'iso' ? 'bg-[#1E293B] text-sky-400 font-bold border border-sky-500/20' : 'text-slate-400 hover:text-slate-200'
                 }`}
+                title={isFa ? 'زاویه ایزومتریک' : 'Isometric View'}
               >
                 ISO
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset('side')}
-                className={`px-2 py-0.5 rounded-md transition font-semibold cursor-pointer ${
-                  activePreset === 'side' ? 'bg-slate-800 text-sky-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                className={`h-7 px-2.5 rounded transition font-semibold cursor-pointer ${
+                  activePreset === 'side' ? 'bg-[#1E293B] text-sky-400 font-bold border border-sky-500/20' : 'text-slate-400 hover:text-slate-200'
                 }`}
+                title={isFa ? 'نمای جانبی' : 'Side View'}
               >
                 {isFa ? 'جانبی' : 'Side'}
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset('front')}
-                className={`px-2 py-0.5 rounded-md transition font-semibold cursor-pointer ${
-                  activePreset === 'front' ? 'bg-slate-800 text-sky-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                className={`h-7 px-2.5 rounded transition font-semibold cursor-pointer ${
+                  activePreset === 'front' ? 'bg-[#1E293B] text-sky-400 font-bold border border-sky-500/20' : 'text-slate-400 hover:text-slate-200'
                 }`}
+                title={isFa ? 'نمای روبرو / مقطع دهانه' : 'Front View'}
               >
                 {isFa ? 'روبرو' : 'Front'}
               </button>
               <button
                 type="button"
                 onClick={() => applyPreset('top')}
-                className={`px-2 py-0.5 rounded-md transition font-semibold cursor-pointer ${
-                  activePreset === 'top' ? 'bg-slate-800 text-sky-400 font-bold' : 'text-slate-400 hover:text-slate-200'
+                className={`h-7 px-2.5 rounded transition font-semibold cursor-pointer ${
+                  activePreset === 'top' ? 'bg-[#1E293B] text-sky-400 font-bold border border-sky-500/20' : 'text-slate-400 hover:text-slate-200'
                 }`}
+                title={isFa ? 'نمای از بالا' : 'Top View'}
               >
                 {isFa ? 'بالا' : 'Top'}
               </button>
             </div>
           </div>
 
-          {/* Right: Technical Dimension Toggle & Verified Badge */}
+          {/* Right: Technical Dimension Toggle & Verified Standard Badge */}
           <div className="flex items-center gap-2 shrink-0">
             {/* Dimension Toggle */}
             <button
               type="button"
               onClick={() => setShowAnnotations(!showAnnotations)}
-              className={`h-7 px-2.5 rounded-lg border text-[10px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer ${
+              className={`h-7 px-2.5 rounded-lg border text-[10px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs ${
                 showAnnotations
                   ? 'bg-sky-500/15 border-sky-500/40 text-sky-400'
-                  : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                  : 'bg-slate-900/90 border-slate-800 text-slate-400 hover:text-slate-200'
               }`}
-              title={isFa ? 'نمایش / عدم نمایش ابعاد مهندسی' : 'Toggle Dimension Overlays'}
+              title={isFa ? 'نمایش / عدم نمایش خطوط ابعاد مهندسی' : 'Toggle Dimension Overlays'}
+              aria-label={isFa ? 'ابعاد مهندسی' : 'Dimensions'}
             >
-              <Ruler className="w-3 h-3 text-sky-400" />
+              <Ruler className="w-3.5 h-3.5 text-sky-400 shrink-0" />
               <span className="hidden sm:inline">{showAnnotations ? (isFa ? 'ابعاد: روشن' : 'Dimensions: ON') : (isFa ? 'ابعاد: خاموش' : 'Dimensions: OFF')}</span>
             </button>
 
-            {/* Validation Tag */}
-            <div className="hidden lg:flex items-center gap-1.5 text-[10px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 rounded-lg">
-              <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+            {/* Standard Compliance Tag */}
+            <div className="hidden lg:flex items-center gap-1.5 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-lg shadow-xs">
+              <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
               <span>DIN 8074 / ISO 4427</span>
             </div>
           </div>
@@ -1265,68 +1311,9 @@ export default function PipeSimulator({
       )}
 
       {/* ------------------------------------------------------------------ */}
-      {/* 2. SYNCHRONIZED LIVE ENGINEERING METRICS GAUGES                     */}
+      {/* 2. MAIN INTERACTIVE 3D CANVAS VIEWPORT (80%+ Visual Priority)      */}
       {/* ------------------------------------------------------------------ */}
-      {!hideGaugesBar && !isEmptyState && (
-        <div className="relative z-20 bg-[#0c1626] border-b border-[#1E293B]/80 px-3 py-2 grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
-          {/* Gauge 1: Linear Weight */}
-          <div className="bg-[#0f172a]/90 border border-slate-800/80 p-2 rounded-xl flex items-center gap-2 text-slate-200">
-            <div className="p-1.5 rounded-lg bg-sky-500/10 text-sky-400 shrink-0">
-              <Scale className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-[9px] font-mono text-slate-400 block leading-none">{isFa ? 'وزن واحد طول' : 'Linear Weight'}</span>
-              <span className="text-xs font-mono font-black text-sky-400 leading-tight block truncate mt-0.5">
-                {displayMetrics.weight.toFixed(2)} <span className="text-[9px] font-normal text-slate-400">kg/m</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Gauge 2: Safety Factor */}
-          <div className="bg-[#0f172a]/90 border border-slate-800/80 p-2 rounded-xl flex items-center gap-2 text-slate-200">
-            <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
-              <ShieldCheck className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-[9px] font-mono text-slate-400 block leading-none">{isFa ? 'ضریب ایمنی' : 'Safety Factor'}</span>
-              <span className="text-xs font-mono font-black text-emerald-400 leading-tight block truncate mt-0.5">
-                {displayMetrics.sf.toFixed(2)}x
-              </span>
-            </div>
-          </div>
-
-          {/* Gauge 3: Flow Capacity */}
-          <div className="bg-[#0f172a]/90 border border-slate-800/80 p-2 rounded-xl flex items-center gap-2 text-slate-200">
-            <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 shrink-0">
-              <Droplets className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-[9px] font-mono text-slate-400 block leading-none">{isFa ? 'دبی هیدرولیکی' : 'Flow Capacity'}</span>
-              <span className="text-xs font-mono font-black text-amber-400 leading-tight block truncate mt-0.5">
-                {displayMetrics.flow.toFixed(1)} <span className="text-[9px] font-normal text-slate-400">L/s</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Gauge 4: Min Bend Radius */}
-          <div className="bg-[#0f172a]/90 border border-slate-800/80 p-2 rounded-xl flex items-center gap-2 text-slate-200">
-            <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-400 shrink-0">
-              <Compass className="w-3.5 h-3.5" />
-            </div>
-            <div className="min-w-0">
-              <span className="text-[9px] font-mono text-slate-400 block leading-none">{isFa ? 'شعاع خم مجاز' : 'Min Bend Radius'}</span>
-              <span className="text-xs font-mono font-black text-purple-400 leading-tight block truncate mt-0.5">
-                {displayMetrics.bendRadius.toFixed(2)} <span className="text-[9px] font-normal text-slate-400">m</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ------------------------------------------------------------------ */}
-      {/* 3. MAIN INTERACTIVE 3D CANVAS VIEWPORT                             */}
-      {/* ------------------------------------------------------------------ */}
-      <div className={`relative flex-1 w-full min-h-[300px] overflow-hidden bg-[#080E18] ${
+      <div className={`relative flex-1 w-full min-h-0 overflow-hidden bg-[#080E18] ${
         isCinematicScanning ? 'cursor-progress' : isPanMode ? 'cursor-move' : 'cursor-grab active:cursor-grabbing'
       }`}>
         <canvas
@@ -1342,128 +1329,75 @@ export default function PipeSimulator({
           id="caspian-digital-twin-canvas"
         />
 
-        {/* Floating Top-Left Model Information Badge */}
-        <div className="absolute top-3 left-3 rtl:left-auto rtl:right-3 z-20 bg-[#09111E]/85 border border-slate-800/90 backdrop-blur-md px-3 py-1.5 rounded-xl shadow-lg pointer-events-auto">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-            <span className="text-[11px] font-mono font-black text-slate-200 uppercase tracking-wide">
-              {curMat} OD {curOD}mm PN {curPN} Bar (SDR {curSDR})
-            </span>
-          </div>
-        </div>
-
-        {/* Interactive Dimension Selector Chips (Top Center / Secondary) */}
-        {showAnnotations && !isEmptyState && (
-          <div className="absolute top-12 left-3 rtl:left-auto rtl:right-3 z-20 flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setActiveDimension(activeDimension === 'od' ? null : 'od')}
-              className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold transition border cursor-pointer ${
-                activeDimension === 'od'
-                  ? 'bg-sky-500/20 text-sky-300 border-sky-400 shadow-xs'
-                  : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700'
-              }`}
-              title={isFa ? 'تمرکز بر قطر خارجی' : 'Highlight Outer Diameter'}
-            >
-              OD: {curOD}mm
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveDimension(activeDimension === 'thickness' ? null : 'thickness')}
-              className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold transition border cursor-pointer ${
-                activeDimension === 'thickness'
-                  ? 'bg-amber-500/20 text-amber-300 border-amber-400 shadow-xs'
-                  : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700'
-              }`}
-              title={isFa ? 'تمرکز بر ضخامت دیواره و نسبت SDR' : 'Highlight Wall Thickness & SDR'}
-            >
-              e: {curThick.toFixed(1)}mm
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveDimension(activeDimension === 'id' ? null : 'id')}
-              className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold transition border cursor-pointer ${
-                activeDimension === 'id'
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400 shadow-xs'
-                  : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700'
-              }`}
-              title={isFa ? 'تمرکز بر قطر داخلی و گذر هیدرولیکی' : 'Highlight Inner Diameter'}
-            >
-              ID: {innerDiam.toFixed(1)}mm
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveDimension(activeDimension === 'length' ? null : 'length')}
-              className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold transition border cursor-pointer ${
-                activeDimension === 'length'
-                  ? 'bg-purple-500/20 text-purple-300 border-purple-400 shadow-xs'
-                  : 'bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700'
-              }`}
-              title={isFa ? 'تمرکز بر طول شاخه' : 'Highlight Length'}
-            >
-              L: {config.length || 6}m
-            </button>
+        {/* Model Identification Tag (Top-Start Safe-Zone Badge, Unobstructive) */}
+        {!isEmptyState && viewMode !== 'stress' && viewMode !== 'flow' && (
+          <div className="absolute top-2.5 start-3 z-20 flex items-center gap-1.5 pointer-events-none">
+            <div className="inline-flex items-center gap-2 bg-[#09111E]/85 border border-slate-800/80 backdrop-blur-md px-2.5 py-1 rounded-lg shadow-sm pointer-events-auto">
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse shrink-0" />
+              <span className="text-[9px] sm:text-[10px] font-mono font-bold text-slate-200 tracking-wider">
+                {curMat} · OD {curOD} mm · PN {curPN} bar · SDR {curSDR}
+              </span>
+            </div>
           </div>
         )}
 
-        {/* FEA Stress Spectrum Bar Legend (Top-Right) */}
+        {/* FEA Stress Spectrum Bar Legend (Top-End Safe Dock) */}
         {viewMode === 'stress' && !isEmptyState && (
-          <div className="absolute top-3 right-3 rtl:right-auto rtl:left-3 z-20 bg-[#0A1220]/90 border border-slate-800 backdrop-blur-md p-2.5 rounded-xl shadow-xl text-[9px] font-mono text-slate-300 space-y-1.5 w-48 pointer-events-none">
-            <div className="flex justify-between text-slate-400 font-bold">
-              <span>0 MPa (Safe)</span>
-              <span className="text-red-400">16 MPa (Max)</span>
+          <div className="absolute top-2.5 end-3 z-20 bg-[#0A1220]/90 border border-slate-800/80 backdrop-blur-md px-2.5 py-1.5 rounded-lg shadow-md text-[8.5px] font-mono text-slate-300 space-y-1 w-28 sm:w-36 pointer-events-none">
+            <div className="flex justify-between text-slate-400 font-bold text-[7.5px] sm:text-[8.5px]">
+              <span>0 MPa</span>
+              <span className="text-red-400">16 MPa</span>
             </div>
-            <div className="h-2 w-full rounded bg-gradient-to-r from-blue-600 via-emerald-400 via-amber-400 to-red-600 shadow-inner" />
-            <div className="text-[8px] text-slate-400 text-center uppercase tracking-wider">
-              {isFa ? 'توزیع تنش هیدرواستاتیک (ISO 4427)' : 'Hydrostatic Stress Distribution'}
+            <div className="h-1.5 w-full rounded-xs bg-gradient-to-r from-blue-600 via-emerald-400 via-amber-400 to-red-600" />
+            <div className="text-[7px] sm:text-[8px] text-slate-400 text-center uppercase tracking-wider truncate font-semibold">
+              {isFa ? 'توزیع تنش هیدرواستاتیک' : 'FEA Hydrostatic Stress'}
             </div>
           </div>
         )}
 
-        {/* CFD Flow Velocity & Regime Legend (Top-Right) */}
+        {/* CFD Flow Velocity & Regime Legend (Top-End Safe Dock) */}
         {viewMode === 'flow' && !isEmptyState && (
-          <div className="absolute top-3 right-3 rtl:right-auto rtl:left-3 z-20 bg-[#0A1220]/90 border border-slate-800 backdrop-blur-md p-2.5 rounded-xl shadow-xl text-[9px] font-mono text-slate-300 space-y-1 w-48 pointer-events-none">
-            <div className="flex items-center justify-between text-sky-400 font-bold">
-              <span>Velocity (v):</span>
-              <span>1.50 m/s</span>
+          <div className="absolute top-2.5 end-3 z-20 bg-[#0A1220]/90 border border-slate-800/80 backdrop-blur-md px-2.5 py-1.5 rounded-lg shadow-md text-[8.5px] font-mono text-slate-300 space-y-1 w-28 sm:w-36 pointer-events-none">
+            <div className="flex items-center justify-between text-sky-400 font-bold text-[8px] sm:text-[9px]">
+              <span>v:</span>
+              <span>1.5 m/s</span>
             </div>
-            <div className="flex items-center justify-between text-slate-400">
-              <span>Flow (Q):</span>
+            <div className="flex items-center justify-between text-slate-400 text-[7.5px] sm:text-[8.5px]">
+              <span>Q:</span>
               <span className="text-white font-bold">{displayMetrics.flow.toFixed(1)} L/s</span>
             </div>
-            <div className="text-[8px] text-emerald-400 pt-0.5 text-center font-bold">
-              {isFa ? 'جریان آرام غیرآشفته (Sub-Critical)' : 'Sub-Critical Laminar / Core Flow'}
+            <div className="text-[7px] sm:text-[8px] text-emerald-400 text-center font-bold truncate">
+              {isFa ? 'جریان آرام (Laminar)' : 'Laminar Flow'}
             </div>
           </div>
         )}
 
-        {/* Dynamic Rotation & Zoom Readout (Bottom-Left) */}
-        <div className="absolute bottom-3 left-3 rtl:left-auto rtl:right-3 z-20 bg-[#0A1220]/80 border border-slate-800/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[9px] font-mono text-slate-400 pointer-events-none flex items-center gap-2">
-          <span>RotX: {(rotX * 57.3).toFixed(0)}°</span>
-          <span>RotY: {(rotY * 57.3).toFixed(0)}°</span>
-          <span className="text-[#38BDF8]">Zoom: {(zoom * 100).toFixed(0)}%</span>
+        {/* Dynamic Rotation & Zoom Readout (Desktop & Tablet Bottom-Start CAD Telemetry Safe Dock) */}
+        <div className="hidden sm:flex absolute bottom-2.5 start-3 z-20 bg-[#0A1220]/80 border border-slate-800/70 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[8.5px] sm:text-[9.5px] font-mono text-slate-400 pointer-events-none items-center gap-2 shadow-xs">
+          <span>Rot: {(rotY * 57.3).toFixed(0)}°</span>
+          <span className="text-slate-600">|</span>
+          <span className="text-sky-400">{(zoom * 100).toFixed(0)}%</span>
         </div>
 
-        {/* COMPACT FLOATING CAMERA CONTROLS CLUSTER (Bottom-Right) */}
-        <div className="absolute bottom-3 right-3 rtl:right-auto rtl:left-3 z-20 flex items-center gap-1 bg-[#0A1220]/90 backdrop-blur-md p-1 rounded-xl border border-slate-800 shadow-xl text-slate-300">
+        {/* FLOATING CAD CAMERA CONTROLS DOCK (Desktop & Tablet Bottom-End Safe Dock) */}
+        <div className="hidden sm:flex absolute bottom-2.5 end-3 z-20 items-center gap-1.5 bg-[#0A1220]/90 backdrop-blur-md p-1.5 rounded-lg border border-slate-800/80 shadow-lg text-slate-300 pointer-events-auto">
           
-          {/* Rotate Preset Quick Buttons */}
+          {/* Rotate Preset Quick Buttons (Desktop / Tablet) */}
           <button
             type="button"
             onClick={rotateLeft}
-            className="w-7 h-7 flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded-lg transition active:scale-95 text-xs font-bold cursor-pointer"
+            className="flex w-6.5 h-6.5 items-center justify-center bg-slate-800/60 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded transition active:scale-95 text-xs font-bold cursor-pointer"
             title={isFa ? 'چرخش به چپ' : 'Rotate Left'}
+            aria-label={isFa ? 'چرخش مدل به چپ' : 'Rotate Left'}
           >
             ←
           </button>
           <button
             type="button"
             onClick={rotateRight}
-            className="w-7 h-7 flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded-lg transition active:scale-95 text-xs font-bold cursor-pointer"
+            className="flex w-6.5 h-6.5 items-center justify-center bg-slate-800/60 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded transition active:scale-95 text-xs font-bold cursor-pointer"
             title={isFa ? 'چرخش به راست' : 'Rotate Right'}
+            aria-label={isFa ? 'چرخش مدل به راست' : 'Rotate Right'}
           >
             →
           </button>
@@ -1472,22 +1406,24 @@ export default function PipeSimulator({
           <button
             type="button"
             onClick={() => setAutoRotate(!autoRotate)}
-            className={`w-7 h-7 flex items-center justify-center rounded-lg transition active:scale-95 cursor-pointer ${
-              autoRotate ? 'bg-[#123F8A] text-[#38BDF8] border border-[#38BDF8]/40' : 'bg-slate-800/80 text-slate-400 hover:text-slate-200'
+            className={`w-6.5 h-6.5 flex items-center justify-center rounded transition active:scale-95 cursor-pointer ${
+              autoRotate ? 'bg-[#123F8A] text-sky-400 border border-sky-400/40' : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
             }`}
             title={isFa ? 'چرخش خودکار ملایم' : 'Toggle Auto-Orbit'}
+            aria-label={isFa ? 'چرخش خودکار ملایم' : 'Toggle Auto-Orbit'}
           >
             <RotateCw className={`w-3.5 h-3.5 ${autoRotate ? 'animate-spin' : ''}`} style={{ animationDuration: '16s' }} />
           </button>
 
-          {/* Pan Toggle */}
+          {/* Pan Toggle (Desktop / Tablet) */}
           <button
             type="button"
             onClick={() => setIsPanMode(!isPanMode)}
-            className={`w-7 h-7 flex items-center justify-center rounded-lg transition active:scale-95 cursor-pointer ${
-              isPanMode ? 'bg-[#123F8A] text-[#38BDF8] border border-[#38BDF8]/40' : 'bg-slate-800/80 text-slate-400 hover:text-slate-200'
+            className={`flex w-6.5 h-6.5 items-center justify-center rounded transition active:scale-95 cursor-pointer ${
+              isPanMode ? 'bg-[#123F8A] text-sky-400 border border-sky-400/40' : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
             }`}
             title={isFa ? 'حالت جابجایی (Pan)' : 'Toggle Pan Mode (or Shift+Drag)'}
+            aria-label={isFa ? 'حالت جابجایی مدل' : 'Toggle Pan Mode'}
           >
             <Move className="w-3.5 h-3.5" />
           </button>
@@ -1496,8 +1432,9 @@ export default function PipeSimulator({
           <button
             type="button"
             onClick={zoomOut}
-            className="w-7 h-7 flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded-lg transition active:scale-95 cursor-pointer"
+            className="w-6.5 h-6.5 flex items-center justify-center bg-slate-800/60 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded transition active:scale-95 cursor-pointer"
             title={isFa ? 'کوچک‌نمایی' : 'Zoom Out'}
+            aria-label={isFa ? 'کوچک‌نمایی مدل' : 'Zoom Out'}
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -1506,8 +1443,9 @@ export default function PipeSimulator({
           <button
             type="button"
             onClick={zoomIn}
-            className="w-7 h-7 flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded-lg transition active:scale-95 cursor-pointer"
+            className="w-6.5 h-6.5 flex items-center justify-center bg-slate-800/60 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded transition active:scale-95 cursor-pointer"
             title={isFa ? 'بزرگ‌نمایی' : 'Zoom In'}
+            aria-label={isFa ? 'بزرگ‌نمایی مدل' : 'Zoom In'}
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
@@ -1516,28 +1454,20 @@ export default function PipeSimulator({
           <button
             type="button"
             onClick={resetCamera}
-            className="w-7 h-7 flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded-lg transition active:scale-95 cursor-pointer"
+            className="w-6.5 h-6.5 flex items-center justify-center bg-slate-800/60 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded transition active:scale-95 cursor-pointer"
             title={isFa ? 'بازنشانی زاویه پیش‌فرض' : 'Reset View (Isometric)'}
+            aria-label={isFa ? 'بازنشانی زاویه دوربین به حالت پیش‌فرض' : 'Reset View to Default'}
           >
             <RefreshCw className="w-3.5 h-3.5 text-sky-400" />
-          </button>
-
-          {/* Capture Screenshot */}
-          <button
-            type="button"
-            onClick={handleTakeScreenshot}
-            className="w-7 h-7 flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-[#FF7A1A] rounded-lg transition active:scale-95 cursor-pointer"
-            title={isFa ? 'ذخیره تصویر PNG مدل' : 'Export PNG Snapshot'}
-          >
-            <Camera className="w-3.5 h-3.5" />
           </button>
 
           {/* Fullscreen Toggle */}
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="w-7 h-7 flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded-lg transition active:scale-95 cursor-pointer"
+            className="w-6.5 h-6.5 flex items-center justify-center bg-slate-800/60 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded transition active:scale-95 cursor-pointer"
             title={isFa ? 'حالت تمام صفحه' : 'Toggle Fullscreen'}
+            aria-label={isFa ? 'تغییر به حالت تمام‌صفحه' : 'Toggle Fullscreen'}
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-sky-400" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
@@ -1547,83 +1477,130 @@ export default function PipeSimulator({
       </div>
 
       {/* ------------------------------------------------------------------ */}
-      {/* 4. LIVE ENGINEERING EQUATIONS BAR                                  */}
+      {/* ZONE C: DEDICATED MOBILE VIEWER TOOLBAR (Mobile < 640px)          */}
       {/* ------------------------------------------------------------------ */}
-      {!hideEquationsBar && !isEmptyState && (
-        <div className="relative z-20 bg-[#0A1220]/95 border-t border-[#1E293B] px-3.5 py-1.5 flex items-center justify-between gap-2 overflow-x-auto text-[10px] font-mono text-slate-300 no-scrollbar shrink-0">
+      <div className="flex sm:hidden h-11 px-2.5 bg-[#070D17] border-t border-[#1E293B] items-center justify-between gap-2 shrink-0 z-30">
+        
+        {/* Left: Quick CAD Telemetry Readout */}
+        <div className="flex items-center gap-1.5 text-[9.5px] font-mono text-slate-400">
+          <span className="bg-slate-900/90 border border-slate-800 px-1.5 py-0.5 rounded text-sky-400 font-bold">
+            {(zoom * 100).toFixed(0)}%
+          </span>
+          <span className="text-slate-500 font-normal">
+            Rot: {(rotY * 57.3).toFixed(0)}°
+          </span>
+        </div>
+
+        {/* Right: Dedicated Mobile Camera Action Buttons (Touch-friendly 32px targets) */}
+        <div className="flex items-center gap-1.5">
+          {/* Auto-Orbit */}
+          <button
+            type="button"
+            onClick={() => setAutoRotate(!autoRotate)}
+            className={`w-8 h-8 rounded-lg flex items-center justify-center transition active:scale-95 cursor-pointer ${
+              autoRotate ? 'bg-[#123F8A] text-sky-400 border border-sky-400/40' : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border border-slate-700/50'
+            }`}
+            title={isFa ? 'چرخش خودکار' : 'Auto-Orbit'}
+            aria-label={isFa ? 'چرخش خودکار' : 'Auto-Orbit'}
+          >
+            <RotateCw className={`w-3.5 h-3.5 ${autoRotate ? 'animate-spin' : ''}`} style={{ animationDuration: '16s' }} />
+          </button>
+
+          {/* Zoom Out */}
+          <button
+            type="button"
+            onClick={zoomOut}
+            className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white border border-slate-700/50 transition active:scale-95 cursor-pointer"
+            title={isFa ? 'کوچک‌نمایی' : 'Zoom Out'}
+            aria-label={isFa ? 'کوچک‌نمایی' : 'Zoom Out'}
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Zoom In */}
+          <button
+            type="button"
+            onClick={zoomIn}
+            className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white border border-slate-700/50 transition active:scale-95 cursor-pointer"
+            title={isFa ? 'بزرگ‌نمایی' : 'Zoom In'}
+            aria-label={isFa ? 'بزرگ‌نمایی' : 'Zoom In'}
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Reset View */}
+          <button
+            type="button"
+            onClick={resetCamera}
+            className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white border border-slate-700/50 transition active:scale-95 cursor-pointer"
+            title={isFa ? 'بازنشانی زاویه' : 'Reset View'}
+            aria-label={isFa ? 'بازنشانی زاویه' : 'Reset View'}
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-sky-400" />
+          </button>
+
+          {/* Fullscreen */}
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white border border-slate-700/50 transition active:scale-95 cursor-pointer"
+            title={isFa ? 'تمام صفحه' : 'Toggle Fullscreen'}
+            aria-label={isFa ? 'تمام صفحه' : 'Toggle Fullscreen'}
+          >
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-sky-400" /> : <Maximize2 className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+
+      </div>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* 3. UNIFIED HIGH-DENSITY ENGINEERING TELEMETRY & INSIGHT STRIP       */}
+      {/* ------------------------------------------------------------------ */}
+      {!isEmptyState && (
+        <div className="relative z-20 bg-[#070D17] border-t border-[#1E293B] px-3 sm:px-4 py-2 hidden sm:flex items-center justify-between gap-3 text-xs font-mono text-slate-300 shrink-0">
           
-          {/* Equation 1: SDR Formula */}
-          <div className="flex items-center gap-1.5 shrink-0 bg-slate-900/70 px-2 py-0.5 rounded-lg border border-slate-800">
-            <span className="text-slate-500 font-bold">SDR =</span>
-            <span className="text-sky-400 font-extrabold">OD / e</span>
-            <span className="text-slate-500">=</span>
-            <span className="text-amber-400 font-bold">{displayMetrics.sdr.toFixed(1)}</span>
+          {/* Key Calculated Metrics in Clean Inline Badges */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-x-auto no-scrollbar">
+            {/* Weight */}
+            <div className="flex items-center gap-1.5 shrink-0 bg-slate-900/80 px-2 py-0.5 rounded-md border border-slate-800 text-[10.5px]">
+              <Scale className="w-3 h-3 text-sky-400 shrink-0" />
+              <span className="text-slate-400">{isFa ? 'وزن:' : 'Weight:'}</span>
+              <span className="text-sky-400 font-bold font-mono">{displayMetrics.weight.toFixed(2)} kg/m</span>
+            </div>
+
+            {/* Safety Factor */}
+            <div className="flex items-center gap-1.5 shrink-0 bg-slate-900/80 px-2 py-0.5 rounded-md border border-slate-800 text-[10.5px]">
+              <ShieldCheck className="w-3 h-3 text-emerald-400 shrink-0" />
+              <span className="text-slate-400">{isFa ? 'ضریب ایمنی:' : 'SF:'}</span>
+              <span className="text-emerald-400 font-bold font-mono">{displayMetrics.sf.toFixed(2)}x</span>
+            </div>
+
+            {/* Flow Capacity */}
+            <div className="flex items-center gap-1.5 shrink-0 bg-slate-900/80 px-2 py-0.5 rounded-md border border-slate-800 text-[10.5px]">
+              <Droplets className="w-3 h-3 text-amber-400 shrink-0" />
+              <span className="text-slate-400">{isFa ? 'دبی:' : 'Flow:'}</span>
+              <span className="text-amber-400 font-bold font-mono">{displayMetrics.flow.toFixed(1)} L/s</span>
+            </div>
+
+            {/* Hoop Stress */}
+            <div className="flex items-center gap-1.5 shrink-0 bg-slate-900/80 px-2 py-0.5 rounded-md border border-slate-800 text-[10.5px]">
+              <Gauge className="w-3 h-3 text-purple-400 shrink-0" />
+              <span className="text-slate-400">{isFa ? 'تنش حلقوی:' : 'σ:'}</span>
+              <span className="text-purple-400 font-bold font-mono">{displayMetrics.hoopStress.toFixed(1)} MPa</span>
+            </div>
           </div>
 
-          {/* Equation 2: Hoop Stress Formula */}
-          <div className="flex items-center gap-1.5 shrink-0 bg-slate-900/70 px-2 py-0.5 rounded-lg border border-slate-800">
-            <span className="text-slate-500 font-bold">σ =</span>
-            <span className="text-sky-400 font-extrabold">P·(OD-e) / 2e</span>
-            <span className="text-slate-500">=</span>
-            <span className="text-emerald-400 font-bold">{displayMetrics.hoopStress.toFixed(1)} MPa</span>
-          </div>
-
-          {/* Equation 3: Hydraulic Flow Formula */}
-          <div className="flex items-center gap-1.5 shrink-0 bg-slate-900/70 px-2 py-0.5 rounded-lg border border-slate-800">
-            <span className="text-slate-500 font-bold">Q =</span>
-            <span className="text-sky-400 font-extrabold">v · A</span>
-            <span className="text-slate-500">=</span>
-            <span className="text-amber-400 font-bold">{displayMetrics.flow.toFixed(1)} L/s</span>
+          {/* Senior Engineer Status & ISO Standard Reference */}
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 text-[10px] text-slate-300 bg-slate-900/90 border border-slate-800 px-2 py-0.5 rounded-md">
+              <Sparkles className="w-3 h-3 text-[#FF7A1A] shrink-0" />
+              <span className="text-slate-400 hidden lg:inline">{isFa ? 'تحلیل مهندسی:' : 'Review:'}</span>
+              <span className="text-emerald-400 font-bold">{isFa ? 'انطباق کامل با استاندارد' : 'Standard Compliant'}</span>
+            </div>
           </div>
 
         </div>
       )}
-
-      {/* ------------------------------------------------------------------ */}
-      {/* 5. LIVE SENIOR PIPELINE ENGINEER REVIEW INSIGHT                    */}
-      {/* ------------------------------------------------------------------ */}
-      {!isEmptyState && (() => {
-        const exp = getSeniorEngineerExplanation(config, displayMetrics, lastChanged, lang);
-        return (
-          <div className="relative z-20 bg-[#060B14] border-t border-[#1E293B] px-3.5 py-2 flex items-start gap-2.5 shrink-0">
-            <div className="p-1 rounded bg-[#FF7A1A]/10 text-[#FF7A1A] shrink-0 mt-0.5 border border-[#FF7A1A]/30">
-              <Sparkles className="w-3.5 h-3.5 animate-pulse text-[#FF7A1A]" />
-            </div>
-            <div className="min-w-0 flex-1 overflow-hidden">
-              <div className="flex items-center justify-between text-[10px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="text-[#38BDF8]">{isFa ? 'تحلیل مهندس ارشد خط لوله' : 'Senior Pipeline Engineer Review'}</span>
-                  <RecommendationConfidenceTag level="high" lang={isFa ? 'fa' : 'en'} />
-                </div>
-                <span className="text-[9px] text-[#16B26A] bg-[#16B26A]/10 border border-[#16B26A]/30 px-1.5 py-0.2 rounded font-mono font-bold">
-                  DIN 8074 / ISO 4427
-                </span>
-              </div>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={exp.key}
-                  initial={{ opacity: 0, y: 3 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -3 }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                  className="space-y-0.5"
-                >
-                  {exp.lines.map((line, idx) => (
-                    <div key={`pipe-exp-line-${idx}`} className="flex items-start gap-1.5 text-[11px] sm:text-xs font-medium leading-tight text-slate-200">
-                      <span className="text-[#FF7A1A] font-mono font-black text-[10px] shrink-0 mt-0.5">•</span>
-                      <span>{line}</span>
-                    </div>
-                  ))}
-                  <EngineeringSourceRef 
-                    source={isFa ? 'بر اساس فرضیات هیدرواستاتیک درازمدت ISO 4427' : 'According to ISO 4427 long-term hydrostatic design assumptions.'} 
-                    lang={isFa ? 'fa' : 'en'} 
-                  />
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
-        );
-      })()}
 
     </div>
   );

@@ -280,7 +280,7 @@ export default function ProformaQuotationWorkspace({
             <button
               type="button"
               onClick={handleGoToProducts}
-              className="w-full px-5 py-2.5 rounded-xl bg-[#1E5EFF] hover:bg-[#164EED] text-white text-xs font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-xs"
+              className="w-full px-5 py-3 rounded-xl bg-[#123F8A] hover:bg-[#0f3473] active:bg-[#0b2756] text-white text-xs font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-sm"
             >
               <Plus className="w-4 h-4" />
               <span>{isFa ? 'مشاهده کاتالوگ و افزودن محصول' : 'Browse Products'}</span>
@@ -465,7 +465,7 @@ export default function ProformaQuotationWorkspace({
   // ==========================================================================
   return (
     <div className="w-full bg-[#F7F9FC] min-h-screen text-[#0F172A] font-sans pb-20 select-none" dir={isFa ? 'rtl' : 'ltr'}>
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6">
 
         {/* ==================================================================== */}
         {/* 3. PAGE HEADER                                                       */}
@@ -939,7 +939,7 @@ export default function ProformaQuotationWorkspace({
                 <button
                   type="submit"
                   disabled={isSubmittingCart}
-                  className="px-6 h-12 rounded-xl bg-[#1E5EFF] hover:bg-[#164EED] text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2 shadow-xs disabled:opacity-50 shrink-0"
+                  className="px-6 h-12 rounded-xl bg-[#123F8A] hover:bg-[#0f3473] active:bg-[#0b2756] text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 shrink-0"
                 >
                   {isSubmittingCart ? (
                     <>

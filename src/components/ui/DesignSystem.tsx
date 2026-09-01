@@ -2,7 +2,7 @@ import React, { ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 
 /* ========================================================================== */
-/* SPACING & BREAKPOINT CONSTANTS                                             */
+/* SPACING, BREAKPOINT & Z-INDEX CONSTANTS                                    */
 /* ========================================================================== */
 export const SPACING = {
   1: '4px',
@@ -18,12 +18,34 @@ export const SPACING = {
 } as const;
 
 export const BREAKPOINTS = {
-  desktop: 1400,
-  laptop: 1200,
-  tabletLandscape: 992,
-  tabletPortrait: 768,
+  mobileSmall: 360,
+  mobile: 375,
   largeMobile: 480,
-  mobile: 360,
+  tabletPortrait: 768,
+  tabletLandscape: 1024,
+  laptop: 1280,
+  desktop: 1440,
+  wideDesktop: 1536,
+} as const;
+
+export const Z_INDEX = {
+  base: 0,
+  card: 1,
+  sticky: 20,
+  header: 30,
+  drawer: 40,
+  backdrop: 50,
+  modal: 60,
+  popover: 70,
+  toast: 80,
+  tooltip: 90,
+} as const;
+
+export const CONTAINER_MAX_WIDTH = {
+  narrow: '896px',   // max-w-4xl
+  standard: '1280px', // max-w-7xl
+  wide: '1536px',     // max-w-screen-2xl
+  fluid: '100%',
 } as const;
 
 /* ========================================================================== */
@@ -396,6 +418,404 @@ export const StickyBottomActions: React.FC<StickyBottomActionsProps> = ({
       <div className="w-full max-w-[1500px] mx-auto flex items-center justify-between gap-3">
         {children}
       </div>
+    </div>
+  );
+};
+
+/* ========================================================================== */
+/* RESPONSIVE CONTAINER & SECTION PRIMITIVES                                  */
+/* ========================================================================== */
+export interface ContainerProps extends React.HTMLAttributes<HTMLDivElement> {
+  variant?: 'narrow' | 'standard' | 'wide' | 'fluid';
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+}
+
+export const Container: React.FC<ContainerProps> = ({
+  children,
+  variant = 'standard',
+  padding = 'md',
+  className = '',
+  ...props
+}) => {
+  const variantMap = {
+    narrow: 'max-w-4xl',
+    standard: 'max-w-7xl',
+    wide: 'max-w-[1536px]',
+    fluid: 'max-w-full',
+  };
+
+  const paddingMap = {
+    none: 'px-0',
+    sm: 'px-3 sm:px-4',
+    md: 'px-4 sm:px-6 lg:px-8',
+    lg: 'px-4 sm:px-8 lg:px-12',
+  };
+
+  return (
+    <div
+      className={`w-full mx-auto ${variantMap[variant]} ${paddingMap[padding]} ${className}`}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+};
+
+export interface SectionProps extends React.HTMLAttributes<HTMLElement> {
+  spacing?: 'none' | 'sm' | 'md' | 'lg' | 'xl';
+}
+
+export const Section: React.FC<SectionProps> = ({
+  children,
+  spacing = 'md',
+  className = '',
+  ...props
+}) => {
+  const spacingMap = {
+    none: 'py-0',
+    sm: 'py-4 sm:py-6',
+    md: 'py-6 sm:py-10 lg:py-12',
+    lg: 'py-10 sm:py-16 lg:py-20',
+    xl: 'py-16 sm:py-24 lg:py-32',
+  };
+
+  return (
+    <section className={`w-full ${spacingMap[spacing]} ${className}`} {...props}>
+      {children}
+    </section>
+  );
+};
+
+/* ========================================================================== */
+/* STACK & INLINE LAYOUT PRIMITIVES                                           */
+/* ========================================================================== */
+export interface StackProps extends React.HTMLAttributes<HTMLDivElement> {
+  direction?: 'col' | 'row' | 'responsive';
+  gap?: 1 | 2 | 3 | 4 | 5 | 6 | 8 | 10 | 12;
+  align?: 'start' | 'center' | 'end' | 'stretch';
+  justify?: 'start' | 'center' | 'end' | 'between';
+}
+
+export const Stack: React.FC<StackProps> = ({
+  children,
+  direction = 'col',
+  gap = 4,
+  align = 'stretch',
+  justify = 'start',
+  className = '',
+  ...props
+}) => {
+  const directionMap = {
+    col: 'flex flex-col',
+    row: 'flex flex-row',
+    responsive: 'flex flex-col sm:flex-row',
+  };
+
+  const gapMap = {
+    1: 'gap-1',
+    2: 'gap-2',
+    3: 'gap-3',
+    4: 'gap-4',
+    5: 'gap-5',
+    6: 'gap-6',
+    8: 'gap-8',
+    10: 'gap-10',
+    12: 'gap-12',
+  };
+
+  const alignMap = {
+    start: 'items-start',
+    center: 'items-center',
+    end: 'items-end',
+    stretch: 'items-stretch',
+  };
+
+  const justifyMap = {
+    start: 'justify-start',
+    center: 'justify-center',
+    end: 'justify-end',
+    between: 'justify-between',
+  };
+
+  return (
+    <div
+      className={`${directionMap[direction]} ${gapMap[gap]} ${alignMap[align]} ${justifyMap[justify]} ${className}`}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+};
+
+export interface InlineProps extends React.HTMLAttributes<HTMLDivElement> {
+  gap?: 1 | 2 | 3 | 4 | 5 | 6 | 8;
+  align?: 'start' | 'center' | 'end' | 'baseline';
+  justify?: 'start' | 'center' | 'end' | 'between';
+  wrap?: boolean;
+}
+
+export const Inline: React.FC<InlineProps> = ({
+  children,
+  gap = 2,
+  align = 'center',
+  justify = 'start',
+  wrap = true,
+  className = '',
+  ...props
+}) => {
+  const gapMap = {
+    1: 'gap-1',
+    2: 'gap-2',
+    3: 'gap-3',
+    4: 'gap-4',
+    5: 'gap-5',
+    6: 'gap-6',
+    8: 'gap-8',
+  };
+
+  const alignMap = {
+    start: 'items-start',
+    center: 'items-center',
+    end: 'items-end',
+    baseline: 'items-baseline',
+  };
+
+  const justifyMap = {
+    start: 'justify-start',
+    center: 'justify-center',
+    end: 'justify-end',
+    between: 'justify-between',
+  };
+
+  return (
+    <div
+      className={`flex ${wrap ? 'flex-wrap' : 'flex-nowrap'} ${gapMap[gap]} ${alignMap[align]} ${justifyMap[justify]} ${className}`}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+};
+
+/* ========================================================================== */
+/* TECHNICAL VALUE COMPONENT (Mixed RTL/LTR Isolated)                         */
+/* ========================================================================== */
+export interface TechnicalValueProps extends React.HTMLAttributes<HTMLSpanElement> {
+  value: string | number;
+  unit?: string;
+  standard?: string;
+  highlight?: boolean;
+}
+
+export const TechnicalValue: React.FC<TechnicalValueProps> = ({
+  value,
+  unit,
+  standard,
+  highlight = false,
+  className = '',
+  ...props
+}) => {
+  return (
+    <span
+      dir="ltr"
+      className={`inline-flex items-baseline gap-1 font-mono font-bold tracking-tight select-all tabular-nums text-start ${
+        highlight ? 'text-[#123F8A]' : 'text-slate-800'
+      } ${className}`}
+      style={{ unicodeBidi: 'isolate' }}
+      {...props}
+    >
+      <span>{value}</span>
+      {unit && <span className="text-[0.85em] font-medium text-slate-500">{unit}</span>}
+      {standard && (
+        <span className="text-[0.75em] font-normal text-slate-400 border-s border-slate-200 ps-1 ms-0.5 uppercase">
+          {standard}
+        </span>
+      )}
+    </span>
+  );
+};
+
+/* ========================================================================== */
+/* RESPONSIVE TABLE WRAPPER COMPONENT                                         */
+/* ========================================================================== */
+export interface ResponsiveTableWrapperProps extends React.HTMLAttributes<HTMLDivElement> {
+  bordered?: boolean;
+}
+
+export const ResponsiveTableWrapper: React.FC<ResponsiveTableWrapperProps> = ({
+  children,
+  bordered = true,
+  className = '',
+  ...props
+}) => {
+  return (
+    <div
+      className={`w-full overflow-x-auto -webkit-overflow-scrolling-touch ${
+        bordered ? 'border border-slate-200 rounded-xl bg-white shadow-2xs' : ''
+      } ${className}`}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+};
+
+/* ========================================================================== */
+/* BADGE COMPONENT                                                            */
+/* ========================================================================== */
+export type BadgeVariant =
+  | 'neutral'
+  | 'primary'
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'engineering';
+
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+  variant?: BadgeVariant;
+  size?: 'sm' | 'md';
+  icon?: ReactNode;
+}
+
+export const Badge: React.FC<BadgeProps> = ({
+  children,
+  variant = 'neutral',
+  size = 'md',
+  icon,
+  className = '',
+  ...props
+}) => {
+  const variantMap: Record<BadgeVariant, string> = {
+    neutral: 'bg-slate-100 text-slate-700 border-slate-200/80',
+    primary: 'bg-blue-50 text-[#123F8A] border-blue-200',
+    success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    warning: 'bg-amber-50 text-amber-800 border-amber-200',
+    danger: 'bg-rose-50 text-rose-700 border-rose-200',
+    engineering: 'bg-slate-900 text-slate-100 border-slate-700',
+  };
+
+  const sizeMap = {
+    sm: 'text-[10.5px] px-2 py-0.5',
+    md: 'text-xs px-2.5 py-1',
+  };
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 font-medium rounded-md border ${variantMap[variant]} ${sizeMap[size]} ${className}`}
+      {...props}
+    >
+      {icon && <span className="shrink-0">{icon}</span>}
+      <span className="truncate">{children}</span>
+    </span>
+  );
+};
+
+/* ========================================================================== */
+/* DIVIDER COMPONENT                                                          */
+/* ========================================================================== */
+export interface DividerProps {
+  orientation?: 'horizontal' | 'vertical';
+  spacing?: 'none' | 'sm' | 'md' | 'lg';
+  className?: string;
+}
+
+export const Divider: React.FC<DividerProps> = ({
+  orientation = 'horizontal',
+  spacing = 'md',
+  className = '',
+}) => {
+  const spacingMapH = {
+    none: 'my-0',
+    sm: 'my-2',
+    md: 'my-4',
+    lg: 'my-6',
+  };
+
+  const spacingMapV = {
+    none: 'mx-0',
+    sm: 'mx-2',
+    md: 'mx-4',
+    lg: 'mx-6',
+  };
+
+  if (orientation === 'vertical') {
+    return <div className={`w-[1px] self-stretch bg-slate-200 ${spacingMapV[spacing]} ${className}`} />;
+  }
+
+  return <hr className={`border-0 border-t border-slate-200 ${spacingMapH[spacing]} ${className}`} />;
+};
+
+/* ========================================================================== */
+/* ICON BUTTON COMPONENT                                                      */
+/* ========================================================================== */
+export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  icon: ReactNode;
+  label: string;
+  variant?: ButtonVariant;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+export const IconButton: React.FC<IconButtonProps> = ({
+  icon,
+  label,
+  variant = 'ghost',
+  size = 'md',
+  className = '',
+  ...props
+}) => {
+  const sizeMap = {
+    sm: 'w-8 h-8 min-w-8 min-h-8 text-xs',
+    md: 'w-10 h-10 min-w-10 min-h-10 text-sm',
+    lg: 'w-12 h-12 min-w-12 min-h-12 text-base',
+  };
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={`inline-flex items-center justify-center rounded-xl transition-all cursor-pointer select-none active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${sizeMap[size]} ${className}`}
+      {...props}
+    >
+      {icon}
+    </button>
+  );
+};
+
+/* ========================================================================== */
+/* EMPTY & LOADING STATE PRIMITIVES                                           */
+/* ========================================================================== */
+export const EmptyState: React.FC<{
+  icon?: ReactNode;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+  className?: string;
+}> = ({ icon, title, description, action, className = '' }) => {
+  return (
+    <div
+      className={`py-12 sm:py-16 text-center bg-white border border-dashed border-slate-300 rounded-2xl p-6 space-y-3 w-full max-w-lg mx-auto ${className}`}
+    >
+      {icon && (
+        <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl font-bold">
+          {icon}
+        </div>
+      )}
+      <h4 className="text-base sm:text-lg font-bold text-slate-800">{title}</h4>
+      {description && <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">{description}</p>}
+      {action && <div className="pt-2">{action}</div>}
+    </div>
+  );
+};
+
+export const LoadingState: React.FC<{
+  message?: string;
+  className?: string;
+}> = ({ message = 'در حال بارگذاری...', className = '' }) => {
+  return (
+    <div className={`py-16 flex flex-col items-center justify-center gap-3 text-slate-500 ${className}`}>
+      <Loader2 className="w-8 h-8 text-[#123F8A] animate-spin" />
+      <span className="text-xs font-medium font-sans">{message}</span>
     </div>
   );
 };

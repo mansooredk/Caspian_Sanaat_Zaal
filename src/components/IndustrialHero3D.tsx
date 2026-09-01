@@ -14,7 +14,8 @@ export default function IndustrialHero3D({ lang, onEnterSimulator }: IndustrialH
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [activeMaterial, setActiveMaterial] = useState<PipeMaterial>('steel');
   const [isHovered, setIsHovered] = useState(false);
-  const [mousePos, setMousePos] = useState({ x: 120, y: 140 });
+  const isHoveredRef = useRef(false);
+  const mousePosRef = useRef({ x: 120, y: 140 });
   const [activeTab, setActiveTab] = useState<'blueprint' | 'wireframe' | 'flow'>('flow');
 
   // 3D Rotation angles
@@ -35,7 +36,7 @@ export default function IndustrialHero3D({ lang, onEnterSimulator }: IndustrialH
     const x = ((e.clientX - rect.left) / rect.width) * 2 - 1; // -1 to 1
     const y = ((e.clientY - rect.top) / rect.height) * 2 - 1; // -1 to 1
     mouseTargetRef.current = { x: x * 0.18, y: y * 0.18 };
-    setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    mousePosRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
 
   useEffect(() => {
@@ -631,11 +632,11 @@ export default function IndustrialHero3D({ lang, onEnterSimulator }: IndustrialH
       ctx.fillText(`L = 2800 mm`, midTopX, midTopY);
 
       // Subtle interactive rotation indicator
-      if (isHovered) {
+      if (isHoveredRef.current) {
         ctx.strokeStyle = 'rgba(249, 115, 22, 0.15)';
         ctx.lineWidth = 0.5;
         ctx.beginPath();
-        ctx.arc(mousePos.x, mousePos.y, 16, 0, Math.PI * 2);
+        ctx.arc(mousePosRef.current.x, mousePosRef.current.y, 16, 0, Math.PI * 2);
         ctx.stroke();
       }
 
@@ -648,14 +649,14 @@ export default function IndustrialHero3D({ lang, onEnterSimulator }: IndustrialH
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', resizeCanvas);
     };
-  }, [activeMaterial, activeTab, isHovered, mousePos]);
+  }, [activeMaterial, activeTab]);
 
   return (
     <div 
       ref={containerRef}
       onMouseMove={handleMouseMove}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseEnter={() => { setIsHovered(true); isHoveredRef.current = true; }}
+      onMouseLeave={() => { setIsHovered(false); isHoveredRef.current = false; }}
       className="relative w-full h-[320px] xs:h-[350px] sm:h-[400px] md:h-[430px] lg:h-[480px] bg-[#031424]/40 rounded-2xl border border-slate-800/85 shadow-2xl overflow-hidden group select-none flex flex-col justify-between"
     >
       <div className="relative flex-1 w-full h-full">

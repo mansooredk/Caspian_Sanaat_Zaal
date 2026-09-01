@@ -65,6 +65,23 @@
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
   --sar: env(safe-area-inset-right, 0px);
+
+  /* Z-Index Scale Tokens */
+  --z-base: 0;
+  --z-card: 1;
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-drawer: 40;
+  --z-backdrop: 50;
+  --z-modal: 60;
+  --z-popover: 70;
+  --z-toast: 80;
+  --z-tooltip: 90;
+
+  /* Standard Max-Width Container Tokens */
+  --container-narrow: 896px;   /* max-w-4xl */
+  --container-standard: 1280px; /* max-w-7xl */
+  --container-wide: 1536px;     /* max-w-screen-2xl / 1500px engineering */
 }
 
 /* Safe Area Utility Helpers */
@@ -72,6 +89,95 @@
 .pb-safe { padding-bottom: max(1rem, var(--sab)); }
 .pl-safe { padding-left: max(1rem, var(--sal)); }
 .pr-safe { padding-right: max(1rem, var(--sar)); }
+
+/* Viewport Dynamic Height Helpers (Mobile Browser Bar Resilient) */
+.h-dvh { height: 100vh; height: 100dvh; }
+.min-h-dvh { min-height: 100vh; min-height: 100dvh; }
+.max-h-dvh { max-height: 100vh; max-height: 100dvh; }
+
+/* Responsive Container Foundation Classes */
+.ds-page-container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+@media (min-width: 640px) {
+  .ds-page-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .ds-page-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+.ds-container-narrow {
+  max-width: var(--container-narrow);
+}
+
+.ds-container-standard {
+  max-width: var(--container-standard);
+}
+
+.ds-container-wide {
+  max-width: var(--container-wide);
+}
+
+/* RTL / LTR Mixed Direction Technical Value Foundation */
+.tech-value {
+  direction: ltr !important;
+  text-align: left;
+  unicode-bidi: isolate;
+  font-family: "JetBrains Mono", "Space Grotesk", monospace, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.tech-standard {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+  font-family: "JetBrains Mono", monospace, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tech-unit {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.9em;
+  opacity: 0.85;
+}
+
+/* Responsive Table Infrastructure */
+.ds-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 12px;
+}
+
+.ds-table-wrapper::-webkit-scrollbar {
+  height: 6px;
+}
+.ds-table-wrapper::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+/* 3D Viewer Responsive Wrapper Infrastructure */
+.ds-viewer-container {
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+}
 
 /* Prevent horizontal overflow globally */
 html, body {
@@ -326,10 +432,28 @@ body {
   animation: pulseGlow 3s var(--ease-engineering) infinite;
 }
 
+/* Global Focus-Visible Styling for High-Contrast Keyboard Accessibility */
+:focus-visible {
+  outline: 2px solid #123F8A !important;
+  outline-offset: 2px !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[role="radio"]:focus-visible,
+[tabindex="0"]:focus-visible {
+  outline: 2px solid #123F8A !important;
+  outline-offset: 2px !important;
+}
+
 /* Touch Target Minimum Enforcement on Mobile */
 @media (max-width: 768px) {
   button, input, select, a.btn {
-    min-height: 48px;
+    min-height: 44px;
   }
 }
 

@@ -47,26 +47,26 @@ export const QuestionHeader: React.FC<QuestionHeaderProps> = ({
           className="space-y-1.5"
         >
           {/* 1. STEP CONTEXT EYEBROW */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#123F8A]/8 border border-[#123F8A]/15 text-[#123F8A] text-xs font-mono font-bold tracking-tight">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#123F8A]/8 border border-[#123F8A]/15 text-[#123F8A] text-[10.5px] sm:text-xs font-mono font-bold tracking-tight">
               <span className="w-1.5 h-1.5 rounded-full bg-[#FF7A1A]" />
               <span><bdi>{eyebrow}</bdi></span>
             </div>
 
             {standardRef && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-slate-600 text-[10.5px] font-mono font-medium">
+              <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-slate-600 text-[10px] sm:text-[10.5px] font-mono font-medium">
                 <span><bdi>{standardRef}</bdi></span>
               </span>
             )}
           </div>
 
           {/* 2. QUESTION TITLE (DOMINANT FOCAL POINT) */}
-          <h1 className="text-lg sm:text-xl lg:text-[24px] font-black text-[#123F8A] leading-tight tracking-tight">
+          <h1 className="text-base sm:text-xl lg:text-[24px] font-black text-[#123F8A] leading-tight tracking-tight">
             <bdi>{title}</bdi>
           </h1>
 
           {/* 3. CONCISE SUPPORTING DESCRIPTION (MAX 2 LINES) */}
-          <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed max-w-[760px]">
+          <p className="text-[11.5px] sm:text-sm text-slate-600 font-medium leading-relaxed max-w-[760px]">
             {explanation}
           </p>
 

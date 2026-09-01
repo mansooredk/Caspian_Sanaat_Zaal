@@ -190,6 +190,8 @@ export default function EngineeringValidationConfirmationStep({
       titleEn: 'Dimensional & Structural Specifications',
       summaryFa: `OD ${diameter} mm · SDR ${sdr} · ضخامت ${wallThickness} mm · وزن ${weightPerMeter} kg/m`,
       summaryEn: `OD ${diameter} mm · SDR ${sdr} · Wall ${wallThickness} mm · Weight ${weightPerMeter} kg/m`,
+      quickChipsFa: [`OD ${diameter} mm`, `SDR ${sdr}`, `ضخامت ${wallThickness} mm`, `${weightPerMeter} kg/m`],
+      quickChipsEn: [`OD ${diameter} mm`, `SDR ${sdr}`, `Wall ${wallThickness} mm`, `${weightPerMeter} kg/m`],
       primaryResult: {
         labelFa: 'قطر اسمی خارجی و رده ابعادی (Nominal OD / SDR)',
         labelEn: 'Nominal Outside Diameter & Dimension Ratio',
@@ -309,6 +311,8 @@ export default function EngineeringValidationConfirmationStep({
       titleEn: 'Hydraulic Dynamics & Flow Analysis',
       summaryFa: `دبی ${flowRateLs} L/s (${flowRateM3h} m³/h) · سرعت جریان ${flowVelocity} m/s`,
       summaryEn: `Flow ${flowRateLs} L/s (${flowRateM3h} m³/h) · Velocity ${flowVelocity} m/s`,
+      quickChipsFa: [`دبی ${flowRateLs} L/s`, `سرعت ${flowVelocity} m/s`, `افت ${headLoss} bar/100m`],
+      quickChipsEn: [`Flow ${flowRateLs} L/s`, `Velocity ${flowVelocity} m/s`, `Loss ${headLoss} bar/100m`],
       primaryResult: {
         labelFa: 'افت فشار اصطکاکی هیدرولیکی (Frictional Head Loss)',
         labelEn: 'Frictional Hydraulic Head Loss',
@@ -418,6 +422,8 @@ export default function EngineeringValidationConfirmationStep({
       titleEn: 'Pressure & Mechanical Performance',
       summaryFa: `فشار PN ${pressure} Bar · تنش طراحی ۸.۰ MPa · ضریب ایمنی ۱.۶۵`,
       summaryEn: `Pressure PN ${pressure} Bar · Design Stress 8.0 MPa · SF 1.65`,
+      quickChipsFa: [`فشار PN ${pressure} Bar`, `تنش ۸.۰ MPa`, `ضریب ایمنی ۱.۶۵`],
+      quickChipsEn: [`PN ${pressure} Bar`, `Stress 8.0 MPa`, `SF 1.65`],
       primaryResult: {
         labelFa: 'کلاس فشار کاری پیوسته مجاز (Continuous Operating Pressure)',
         labelEn: 'Allowable Continuous Operating Pressure',
@@ -527,6 +533,8 @@ export default function EngineeringValidationConfirmationStep({
       titleEn: 'Standards & Technical Compliance',
       summaryFa: 'DIN 8074 / ISO 4427 · استاندارد ملی INSO 14427 · تاییدیه بهداشتی آب شرب',
       summaryEn: 'DIN 8074 / ISO 4427 · INSO 14427 Certified · Potable Water Approved',
+      quickChipsFa: ['DIN 8074 / ISO 4427', 'INSO 14427', '۵۰+ سال طول عمر'],
+      quickChipsEn: ['DIN 8074 / ISO 4427', 'INSO 14427', '50+ Years Life'],
       primaryResult: {
         labelFa: 'انطباق جامع استانداردهای بین‌المللی و ملی (Compliance Status)',
         labelEn: 'Comprehensive Standards & Quality Compliance',
@@ -636,6 +644,8 @@ export default function EngineeringValidationConfirmationStep({
       titleEn: 'Installation & Trenching Requirements',
       summaryFa: `حداقل شعاع خم ${minBendRadius}m · اتصال جوش حرارتی · عمق ۱.۲۰-۱.۵۰m`,
       summaryEn: `Min Bend ${minBendRadius}m · Butt-Fusion · Depth 1.20-1.50m`,
+      quickChipsFa: [`شعاع خم ${minBendRadius}m`, 'جوش لب‌به‌لب', 'عمق ۱.۲-۱.۵m'],
+      quickChipsEn: [`Bend ${minBendRadius}m`, 'Butt-Fusion', 'Depth 1.2-1.5m'],
       primaryResult: {
         labelFa: 'حداقل شعاع خمش مجاز سرد در ترانشه (Cold Bending Radius)',
         labelEn: 'Minimum Safe Cold-Bending Radius',
@@ -744,65 +754,114 @@ export default function EngineeringValidationConfirmationStep({
       {/* ==================================================================== */}
       {/* 1. PRIORITY 1: CURRENT CONFIGURATION (Executive Summary Header)      */}
       {/* ==================================================================== */}
-      <header className="bg-white border-b border-[#D8E3F0] px-4 sm:px-6 lg:px-8 py-3.5 shrink-0 z-20 shadow-2xs">
-        <div className="max-w-[1240px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
-          
-          {/* Product Name, Primary Parameters & Secondary Metadata */}
-          <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              {/* STATUS BADGE */}
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span>{isFa ? '✓ پیکربندی تأیید شده' : '✓ Validated Configuration'}</span>
+      <header className="bg-white border-b border-[#D8E3F0] shrink-0 z-20 shadow-2xs">
+        {/* MOBILE HEADER (<640px) - Progressive, Calm & Space-Efficient */}
+        <div className="block sm:hidden px-3 py-2 space-y-1.5">
+          {/* Top Control Bar: Back Button, Step Progress, and Engineering Status */}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onBackToConfig}
+              className="min-h-[36px] h-9 px-2.5 rounded-lg border border-slate-200 bg-slate-50 active:bg-slate-100 text-slate-700 text-[11px] font-bold transition flex items-center gap-1 shrink-0 cursor-pointer active:scale-95 shadow-2xs"
+              aria-label={isFa ? 'بازگشت به ویرایش پیکربندی' : 'Back to Edit'}
+            >
+              {isFa ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+              <span>{isFa ? 'ویرایش پارامترها' : 'Edit'}</span>
+            </button>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[10px] font-bold">
+                <Check className="w-3 h-3 text-emerald-600 stroke-[3]" />
+                <span>{isFa ? 'تأیید مهندسی' : 'Validated'}</span>
               </span>
 
-              {/* PRODUCT NAME */}
-              <h1 className="text-base sm:text-lg lg:text-xl font-black text-[#123F8A] tracking-tight truncate">
-                {isFa 
-                  ? `لوله پلی‌اتیلن تک‌جداره صنعتی ${material}`
-                  : `Industrial Single-Wall ${material} Polyethylene Pipe`
-                }
-              </h1>
+              <span className="px-1.5 py-0.5 rounded-md bg-blue-50 border border-blue-100 text-[#123F8A] text-[9.5px] font-mono font-extrabold">
+                5 / 5
+              </span>
             </div>
-
-            {/* PRIMARY PARAMETERS SUMMARY */}
-            <div className="flex items-center gap-2 flex-wrap text-xs font-mono font-bold text-slate-800">
-              <span className="text-slate-900">OD {diameter} mm</span>
-              <span className="text-slate-300">•</span>
-              <span className="text-emerald-700">PN {pressure} Bar</span>
-              <span className="text-slate-300">•</span>
-              <span className="text-[#123F8A]">SDR {sdr}</span>
-              <span className="text-slate-300">•</span>
-              <span className="text-slate-700">{material}</span>
-              <span className="text-slate-300">•</span>
-              <span className="text-slate-500 font-sans font-medium text-[11.5px]">{industryName}</span>
-            </div>
-
-            {/* SECONDARY METADATA */}
-            <p className="text-[11px] text-slate-500 font-normal leading-relaxed">
-              {isFa 
-                ? `استاندارد DIN 8074 / ISO 4427 / INSO 14427 · نوع نصب: ${installName}`
-                : `Standards: DIN 8074 / ISO 4427 / INSO 14427 · Installation: ${installName}`
-              }
-            </p>
           </div>
 
+          {/* Unified Product Identity & Configuration Badge (Single Unified Row) */}
+          <div className="pt-0.5 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h1 className="text-xs font-black text-[#123F8A] truncate leading-tight">
+                {isFa 
+                  ? `لوله پلی‌اتیلن صنعتی ${material}`
+                  : `Industrial ${material} PE Pipe`
+                }
+              </h1>
+              <div className="text-[10px] font-mono font-bold text-slate-600 flex items-center gap-1.5 pt-0.5 flex-wrap">
+                <span className="text-slate-900 font-extrabold">OD {diameter} mm</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-emerald-700 font-extrabold">PN {pressure} Bar</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-[#123F8A]">SDR {sdr}</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-slate-500 font-sans font-normal truncate">{industryName}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* DESKTOP / TABLET HEADER (>=640px) */}
+        <div className="hidden sm:block max-w-[1240px] mx-auto px-6 lg:px-8 py-3.5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+            {/* Product Name, Primary Parameters & Secondary Metadata */}
+            <div className="space-y-1 min-w-0">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                {/* STATUS BADGE */}
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span>{isFa ? '✓ پیکربندی تأیید شده' : '✓ Validated Configuration'}</span>
+                </span>
+
+                {/* PRODUCT NAME */}
+                <h1 className="text-base sm:text-lg lg:text-xl font-black text-[#123F8A] tracking-tight truncate">
+                  {isFa 
+                    ? `لوله پلی‌اتیلن تک‌جداره صنعتی ${material}`
+                    : `Industrial Single-Wall ${material} Polyethylene Pipe`
+                  }
+                </h1>
+              </div>
+
+              {/* PRIMARY PARAMETERS SUMMARY */}
+              <div className="flex items-center gap-2 flex-wrap text-xs font-mono font-bold text-slate-800">
+                <span className="text-slate-900">OD {diameter} mm</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-emerald-700">PN {pressure} Bar</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-[#123F8A]">SDR {sdr}</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-slate-700">{material}</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-slate-500 font-sans font-medium text-[11.5px]">{industryName}</span>
+              </div>
+
+              {/* SECONDARY METADATA */}
+              <p className="text-[11px] text-slate-500 font-normal leading-relaxed">
+                {isFa 
+                  ? `استاندارد DIN 8074 / ISO 4427 / INSO 14427 · نوع نصب: ${installName}`
+                  : `Standards: DIN 8074 / ISO 4427 / INSO 14427 · Installation: ${installName}`
+                }
+              </p>
+            </div>
+          </div>
         </div>
       </header>
 
       {/* ==================================================================== */}
       {/* 2. MAIN SCROLLABLE CONTENT AREA                                      */}
       {/* ==================================================================== */}
-      <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3.5 sm:p-5 lg:p-6 pb-28">
-        <div className="max-w-[1240px] mx-auto space-y-5 sm:space-y-6">
+      <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5 lg:p-6 pb-28">
+        <div className="max-w-[1240px] mx-auto space-y-4 sm:space-y-6">
 
           {/* ==================================================================== */}
           {/* SECTION A: 3D PREVIEW & ORDER SPECIFICATION                          */}
           {/* ==================================================================== */}
-          <section aria-labelledby="product-viewer-heading" className="space-y-2.5">
+          <section aria-labelledby="product-viewer-heading" className="space-y-2 sm:space-y-2.5">
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
-                <h2 id="product-viewer-heading" className="text-sm sm:text-base font-black text-[#123F8A]">
+                <h2 id="product-viewer-heading" className="text-xs sm:text-base font-black text-[#123F8A]">
                   {isFa ? 'نمای محصول و دوقلوی دیجیتال' : '3D Product Viewer & Digital Twin'}
                 </h2>
                 <span className="text-xs text-slate-400 font-normal hidden sm:inline">
@@ -811,12 +870,12 @@ export default function EngineeringValidationConfirmationStep({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 lg:gap-4 items-stretch">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
               
               {/* DIGITAL TWIN 3D CAD VIEWER (8 Cols on Desktop) */}
               <div 
                 ref={viewerContainerRef}
-                className="lg:col-span-8 bg-[#080E18] rounded-2xl border border-slate-800 shadow-md relative overflow-hidden flex flex-col h-[340px] sm:h-[400px] lg:h-[440px] max-h-[460px]"
+                className="lg:col-span-8 bg-[#080E18] rounded-xl sm:rounded-2xl border border-slate-800 shadow-md relative overflow-hidden flex flex-col h-[310px] xs:h-[340px] sm:h-[380px] lg:h-[440px] max-h-[460px]"
               >
                 <PipeSimulator
                   config={pipeConfig}
@@ -826,133 +885,177 @@ export default function EngineeringValidationConfirmationStep({
                 />
               </div>
 
-              {/* ORDER & QUANTITY SPECIFICATION (4 Cols on Desktop) */}
-              <div className="lg:col-span-4 bg-white rounded-2xl border border-[#D8E3F0] shadow-xs p-4 sm:p-4.5 flex flex-col justify-between h-auto lg:h-[440px] max-h-[460px] overflow-y-auto space-y-3">
+              {/* ORDER & QUANTITY SPECIFICATION (4 Cols on Desktop, dedicated clean hierarchy on mobile) */}
+              <div className="lg:col-span-4 bg-white rounded-xl sm:rounded-2xl border border-[#D8E3F0] shadow-xs p-3.5 sm:p-4.5 flex flex-col justify-between h-auto lg:h-[440px] max-h-[460px] overflow-y-auto space-y-3.5">
                 
-                <div className="space-y-3">
-                  <div className="border-b border-slate-100 pb-2 space-y-0.5">
-                    <span className="text-[10.5px] font-mono font-bold text-[#123F8A] uppercase tracking-wider">
-                      {isFa ? 'تنظیم شاخه و متراژ سفارش' : 'ORDER SPECIFICATION'}
+                <div className="space-y-3 sm:space-y-3.5">
+                  {/* Title & Live Status Bar */}
+                  <div className="border-b border-slate-100 pb-2.5 flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] sm:text-[10.5px] font-mono font-bold text-[#123F8A] uppercase tracking-wider block">
+                        {isFa ? 'تنظیمات پیکربندی سفارش' : 'ORDER SPECIFICATION'}
+                      </span>
+                      <h3 className="text-xs sm:text-sm font-black text-slate-900">
+                        {isFa ? 'طول شاخه و تعداد تولید' : 'Branch Length & Quantity'}
+                      </h3>
+                    </div>
+                    <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200/80 flex items-center gap-1 shrink-0">
+                      <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>
+                      {isFa ? 'دوقلوی برخط' : 'Live Sync'}
                     </span>
-                    <h3 className="text-xs sm:text-sm font-black text-slate-900">
-                      {isFa ? 'طول شاخه و تیراژ تولید' : 'Branch Length & Quantity'}
-                    </h3>
                   </div>
 
-                  {/* Branch Length Selector */}
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                      <span>{isFa ? 'طول هر شاخه لوله:' : 'Branch Length:'}</span>
-                      <span className="font-mono text-blue-600 font-extrabold">{selectedBranchLength} {isFa ? 'متر' : 'm'}</span>
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[6, 12, 50].map((len) => (
+                  {/* ──────────────────────────────────────────────────────────── */}
+                  {/* GROUP 1: PRIMARY EDITABLE PARAMETERS (USER INPUTS)           */}
+                  {/* ──────────────────────────────────────────────────────────── */}
+                  <div className="space-y-3">
+                    
+                    {/* Parameter 1: Branch Length Selector */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-600 font-bold">{isFa ? 'طول هر شاخه لوله' : 'Branch Length'}</span>
+                        <span className="font-mono text-[#123F8A] font-black text-xs">{selectedBranchLength} {isFa ? 'متر' : 'm'}</span>
+                      </div>
+
+                      {/* Segmented Option Control (Touch-friendly 44px min-height on mobile) */}
+                      <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                        {[6, 12, 50].map((len) => {
+                          const isSelected = selectedBranchLength === len;
+                          return (
+                            <button
+                              key={len}
+                              type="button"
+                              onClick={() => handleBranchLengthChange(len)}
+                              className={`min-h-[44px] sm:min-h-[40px] py-1.5 px-2 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer text-center flex flex-col items-center justify-center select-none active:scale-98 ${
+                                isSelected
+                                  ? 'border-[#123F8A] bg-blue-50/80 text-[#123F8A] ring-2 ring-[#123F8A]/20 shadow-2xs font-black'
+                                  : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700 active:bg-slate-50'
+                              }`}
+                            >
+                              <span className="leading-tight">{len} {isFa ? 'متر' : 'm'}</span>
+                              {len === 50 && (
+                                <span className="text-[9.5px] font-sans font-normal text-slate-500 leading-tight">
+                                  {isFa ? 'کلاف پیوسته' : 'Coil'}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Parameter 2: Quantity Stepper Counter & Presets */}
+                    <div className="space-y-1.5 pt-0.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-600 font-bold">{isFa ? 'تعداد شاخه / کلاف' : 'Quantity (Units)'}</span>
+                        <span className="font-mono text-slate-900 font-black text-xs">{selectedQuantity} {isFa ? 'عدد' : 'Units'}</span>
+                      </div>
+
+                      {/* Stepper with 44px touch targets on mobile */}
+                      <div className="flex items-center gap-1.5">
                         <button
-                          key={len}
                           type="button"
-                          onClick={() => handleBranchLengthChange(len)}
-                          className={`py-1.5 px-2 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer text-center ${
-                            selectedBranchLength === len
-                              ? 'border-blue-600 bg-blue-50 text-blue-700 shadow-2xs'
-                              : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
-                          }`}
+                          onClick={() => handleQuantityChange(Math.max(1, selectedQuantity - 1))}
+                          className="w-11 h-11 sm:w-10 sm:h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 flex items-center justify-center font-bold text-xl transition cursor-pointer active:scale-95 shrink-0 shadow-2xs"
+                          aria-label={isFa ? 'کاهش تعداد' : 'Decrease quantity'}
                         >
-                          {len} {isFa ? 'متری' : 'm'}
-                          {len === 50 && <span className="block text-[9px] font-sans font-normal text-slate-500">{isFa ? 'کلاف' : 'Coil'}</span>}
+                          −
                         </button>
-                      ))}
-                    </div>
-                  </div>
 
-                  {/* Quantity Stepper Counter */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                      <span>{isFa ? 'تعداد شاخه / کلاف:' : 'Quantity (Units):'}</span>
-                      <span className="font-mono text-slate-900 font-extrabold">{selectedQuantity} {isFa ? 'عدد' : 'Units'}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleQuantityChange(Math.max(1, selectedQuantity - 1))}
-                        className="w-8.5 h-8.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-base transition cursor-pointer active:scale-95 shrink-0"
-                        aria-label="Decrease quantity"
-                      >
-                        −
-                      </button>
+                        <div className="relative flex-1">
+                          <input
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={selectedQuantity}
+                            onChange={(e) => {
+                              const val = parseInt(e.target.value, 10);
+                              if (!isNaN(val)) {
+                                handleQuantityChange(val);
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const val = parseInt(e.target.value, 10);
+                              if (isNaN(val) || val < 1) {
+                                handleQuantityChange(1);
+                              }
+                            }}
+                            className="w-full h-11 sm:h-10 rounded-xl border border-slate-200 bg-slate-50/70 text-center font-mono font-black text-base text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-[#123F8A] focus:bg-white transition"
+                          />
+                        </div>
 
-                      <input
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={selectedQuantity}
-                        onChange={(e) => {
-                          const val = parseInt(e.target.value, 10);
-                          if (!isNaN(val)) {
-                            handleQuantityChange(val);
-                          }
-                        }}
-                        onBlur={(e) => {
-                          const val = parseInt(e.target.value, 10);
-                          if (isNaN(val) || val < 1) {
-                            handleQuantityChange(1);
-                          }
-                        }}
-                        className="flex-1 h-8.5 rounded-xl border border-slate-200 bg-slate-50/50 text-center font-mono font-black text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 min-w-0"
-                      />
-
-                      <button
-                        type="button"
-                        onClick={() => handleQuantityChange(selectedQuantity + 1)}
-                        className="w-8.5 h-8.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-base transition cursor-pointer active:scale-95 shrink-0"
-                        aria-label="Increase quantity"
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    {/* Quick presets */}
-                    <div className="flex items-center gap-1 pt-0.5">
-                      {[10, 20, 50, 100].map((preset) => (
                         <button
-                          key={preset}
                           type="button"
-                          onClick={() => handleQuantityChange(preset)}
-                          className={`flex-1 py-0.5 text-[10px] font-mono font-bold rounded-lg border transition cursor-pointer ${
-                            selectedQuantity === preset
-                              ? 'bg-blue-50 border-blue-300 text-blue-700'
-                              : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                          }`}
+                          onClick={() => handleQuantityChange(selectedQuantity + 1)}
+                          className="w-11 h-11 sm:w-10 sm:h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-800 flex items-center justify-center font-bold text-xl transition cursor-pointer active:scale-95 shrink-0 shadow-2xs"
+                          aria-label={isFa ? 'افزایش تعداد' : 'Increase quantity'}
                         >
-                          {preset}
+                          +
                         </button>
-                      ))}
+                      </div>
+
+                      {/* Secondary Quick Quantity Presets */}
+                      <div className="flex items-center gap-1 pt-1">
+                        {[10, 20, 50, 100].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => handleQuantityChange(preset)}
+                            className={`flex-1 min-h-[32px] py-1 text-[11px] font-mono font-bold rounded-lg border transition cursor-pointer active:scale-95 ${
+                              selectedQuantity === preset
+                                ? 'bg-blue-50 border-[#123F8A] text-[#123F8A] shadow-2xs'
+                                : 'bg-slate-50/80 border-slate-200 text-slate-600 hover:bg-slate-100 active:bg-slate-200'
+                            }`}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
                     </div>
+
                   </div>
 
-                  {/* Total Calculations Box */}
-                  <div className="p-2.5 rounded-xl bg-[#F8FAFD] border border-[#D8E3F0] space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between text-slate-600 font-medium">
-                      <span>{isFa ? 'مجموع متراژ خط لوله:' : 'Total Pipeline Length:'}</span>
-                      <span className="font-mono font-black text-[#123F8A]">{totalMeters.toLocaleString()} {isFa ? 'متر' : 'm'}</span>
+                  {/* ──────────────────────────────────────────────────────────── */}
+                  {/* GROUP 2: CALCULATED RESULTS (ENGINEERING OUTPUTS)            */}
+                  {/* ──────────────────────────────────────────────────────────── */}
+                  <div className="p-3 rounded-xl bg-[#F8FAFD] border border-[#D8E3F0] space-y-2 text-xs">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/60">
+                      <span className="text-[10px] font-mono font-bold text-slate-500 uppercase tracking-wider">
+                        {isFa ? 'نتیجه محاسبات مهندسی' : 'CALCULATED RESULTS'}
+                      </span>
+                      <span className="text-[10px] font-sans text-slate-400">
+                        {isFa ? 'محاسبه خودکار' : 'Auto-computed'}
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between text-slate-600 font-medium">
-                      <span>{isFa ? 'مجموع وزن تقریبی بار:' : 'Total Estimated Weight:'}</span>
-                      <span className="font-mono font-black text-slate-900">{totalWeightKg.toLocaleString()} kg</span>
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600 font-medium">{isFa ? 'مجموع متراژ لوله:' : 'Total Length:'}</span>
+                      <span className="font-mono font-black text-sm text-[#123F8A]">
+                        {totalMeters.toLocaleString()} <span className="text-xs font-normal text-slate-500">{isFa ? 'متر' : 'm'}</span>
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between text-slate-600 font-medium pt-1 border-t border-slate-200/60">
-                      <span>{isFa ? 'نوع نصب / شرایط:' : 'Installation Type:'}</span>
-                      <span className="font-bold text-slate-700">{installName}</span>
+
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-600 font-medium">{isFa ? 'وزن تقریبی بار:' : 'Estimated Weight:'}</span>
+                      <span className="font-mono font-black text-sm text-slate-900">
+                        {totalWeightKg.toLocaleString()} <span className="text-xs font-normal text-slate-500">kg</span>
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 border-t border-slate-200/60">
+                      <span className="text-slate-600 font-medium">{isFa ? 'شرایط نصب خط:' : 'Installation Type:'}</span>
+                      <span className="font-bold text-slate-800 text-xs">{installName}</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Direct Action */}
-                <div className="pt-2 border-t border-slate-100">
+                {/* Direct Action Button (Desktop Only — on mobile, the sticky bottom bar is the dominant CTA) */}
+                <div className="hidden lg:block pt-2 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={isAddedToCart ? handleGoToProforma : handleAddToCart}
                     disabled={isAdding}
-                    className={`w-full h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 shadow-xs ${
+                    className={`w-full h-10 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-95 shadow-xs ${
                       isAddedToCart
                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
                         : 'bg-[#123F8A] hover:bg-blue-800 text-white'
@@ -966,7 +1069,7 @@ export default function EngineeringValidationConfirmationStep({
                     ) : isAddedToCart ? (
                       <>
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
-                        <span>{isFa ? 'مشاهده پیش‌فاکتور' : 'View Pre-Invoice'}</span>
+                        <span>{isFa ? 'مشاهده پیش‌فاکتور رسمی' : 'View Proforma Invoice'}</span>
                       </>
                     ) : (
                       <>
@@ -1292,34 +1395,43 @@ export default function EngineeringValidationConfirmationStep({
               {accordionItems.map((sec, idx) => {
                 const IconComp = sec.icon;
                 const isOpen = openAccordion === idx;
+                const chips = (isFa ? sec.quickChipsFa : sec.quickChipsEn) || [];
                 return (
                   <div key={sec.id} className="transition-colors">
                     <button
                       type="button"
                       onClick={() => toggleAccordion(idx)}
-                      className={`w-full px-4 sm:px-5 py-3.5 flex items-center justify-between text-start cursor-pointer transition ${
+                      className={`w-full px-3.5 sm:px-5 py-3 sm:py-3.5 flex items-center justify-between text-start cursor-pointer transition ${
                         isOpen ? 'bg-slate-50/90' : 'hover:bg-slate-50/50'
                       }`}
                       aria-expanded={isOpen}
                     >
-                      <div className="flex items-center gap-3 min-w-0 pr-2 rtl:pr-0 rtl:pl-2">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 pr-2 rtl:pr-0 rtl:pl-2">
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="font-mono font-bold text-xs text-[#123F8A] bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100">
+                          <span className="font-mono font-bold text-[11px] sm:text-xs text-[#123F8A] bg-blue-50 px-1.5 sm:px-2 py-0.5 rounded-lg border border-blue-100">
                             {sec.num}
                           </span>
-                          <div className={`p-2 rounded-xl shrink-0 transition-colors ${
+                          <div className={`p-1.5 sm:p-2 rounded-xl shrink-0 transition-colors ${
                             isOpen ? 'bg-[#123F8A] text-white shadow-2xs' : 'bg-slate-100 text-slate-700'
                           }`}>
-                            <IconComp className="w-4 h-4" />
+                            <IconComp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           </div>
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <span className="text-xs sm:text-sm font-black text-slate-900 block truncate">
                             {isFa ? sec.titleFa : sec.titleEn}
                           </span>
-                          <span className="text-xs text-slate-500 font-mono truncate block mt-0.5">
-                            {isFa ? sec.summaryFa : sec.summaryEn}
-                          </span>
+                          {/* Compact 1-3 meaningful engineering chips on collapsed state */}
+                          <div className="flex items-center gap-1.5 mt-1 overflow-x-hidden flex-wrap">
+                            {chips.slice(0, 3).map((chip, cIdx) => (
+                              <span 
+                                key={cIdx} 
+                                className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100/90 text-slate-700 font-mono font-bold text-[10px] sm:text-[10.5px] whitespace-nowrap"
+                              >
+                                {chip}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       </div>
 
@@ -1340,41 +1452,39 @@ export default function EngineeringValidationConfirmationStep({
                           transition={{ duration: 0.22, ease: 'easeInOut' }}
                           className="overflow-hidden bg-[#FAFCFF] border-t border-slate-200/80"
                         >
-                          <div className="p-4 sm:p-6 space-y-4">
-                            {/* TIER 1: PRIMARY ENGINEERING RESULT (Hero Metric Card) */}
+                          <div className="p-3.5 sm:p-5 space-y-3.5 sm:space-y-4">
+                            {/* TIER 1: PRIMARY ENGINEERING RESULT (Sleek High-Contrast Banner) */}
                             {sec.primaryResult && (
-                              <div className="bg-gradient-to-br from-white to-blue-50/40 rounded-xl border-2 border-[#123F8A]/25 p-4 sm:p-5 shadow-xs relative overflow-hidden">
-                                <div className="absolute top-0 end-0 w-32 h-32 bg-[#123F8A]/5 rounded-full blur-2xl pointer-events-none -mr-8 -mt-8" />
-                                
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
-                                  <div className="space-y-1">
-                                    <div className="flex items-center gap-2">
-                                      <span className="w-2 h-2 rounded-full bg-[#123F8A] animate-pulse" />
-                                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500">
+                              <div className="bg-white rounded-xl border border-[#123F8A]/20 p-3 sm:p-4 shadow-2xs relative overflow-hidden">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 relative z-10">
+                                  <div className="space-y-0.5 min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="w-1.5 h-1.5 rounded-full bg-[#123F8A]" />
+                                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#123F8A]">
                                         {isFa ? 'نتیجه شاخص محاسباتی (Primary Design Spec)' : 'PRIMARY DESIGN RESULT'}
                                       </span>
                                     </div>
-                                    <h4 className="text-sm sm:text-base font-bold text-slate-800">
+                                    <h4 className="text-xs sm:text-sm font-bold text-slate-800">
                                       {isFa ? sec.primaryResult.labelFa : sec.primaryResult.labelEn}
                                     </h4>
-                                    <p className="text-xs text-slate-500 leading-relaxed max-w-2xl">
+                                    <p className="text-[10.5px] sm:text-xs text-slate-500 leading-relaxed max-w-2xl">
                                       {isFa ? sec.primaryResult.contextFa : sec.primaryResult.contextEn}
                                     </p>
                                   </div>
 
-                                  <div className="flex items-center sm:flex-col sm:items-end justify-between sm:justify-center gap-2 shrink-0 bg-white/80 sm:bg-transparent p-2.5 sm:p-0 rounded-lg border sm:border-0 border-slate-100">
+                                  <div className="flex items-center sm:flex-col sm:items-end justify-between sm:justify-center gap-2 shrink-0 bg-slate-50 sm:bg-transparent p-2 sm:p-0 rounded-lg border sm:border-0 border-slate-100">
                                     <div className="flex items-baseline gap-1.5">
-                                      <span className="text-2xl sm:text-3xl font-mono font-black text-[#123F8A] tracking-tight">
+                                      <span className="text-xl sm:text-2xl lg:text-3xl font-mono font-black text-[#123F8A] tracking-tight">
                                         {sec.primaryResult.value}
                                       </span>
                                       {sec.primaryResult.unit && sec.primaryResult.unit !== '—' && (
-                                        <span className="text-sm font-mono font-bold text-slate-600">
+                                        <span className="text-xs sm:text-sm font-mono font-bold text-slate-600">
                                           {sec.primaryResult.unit}
                                         </span>
                                       )}
                                     </div>
                                     {sec.primaryResult.badgeFa && (
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-mono font-bold bg-[#123F8A]/10 text-[#123F8A] border border-[#123F8A]/20">
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#123F8A]/10 text-[#123F8A] border border-[#123F8A]/20">
                                         {isFa ? sec.primaryResult.badgeFa : sec.primaryResult.badgeEn}
                                       </span>
                                     )}
@@ -1385,31 +1495,31 @@ export default function EngineeringValidationConfirmationStep({
 
                             {/* TIER 2: KEY PERFORMANCE METRICS (3-Column Direct Spec Grid) */}
                             {sec.keyMetrics && sec.keyMetrics.length > 0 && (
-                              <div>
-                                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                              <div className="space-y-1.5">
+                                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                                   <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                                   <span>{isFa ? 'پارامترهای عملکردی و فیزیکی کلیدی' : 'CORE PERFORMANCE METRICS'}</span>
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div className="grid grid-cols-3 gap-2 sm:gap-3">
                                   {sec.keyMetrics.map((km, kIdx) => (
                                     <div 
                                       key={kIdx} 
-                                      className="bg-white rounded-xl border border-slate-200/90 p-3.5 shadow-2xs hover:border-[#123F8A]/40 transition-colors flex flex-col justify-between"
+                                      className="bg-white rounded-xl border border-slate-200/90 p-2.5 sm:p-3.5 shadow-2xs hover:border-[#123F8A]/40 transition-colors flex flex-col justify-between"
                                     >
-                                      <span className="text-[11.5px] text-slate-500 font-medium truncate">
+                                      <span className="text-[10px] sm:text-[11.5px] text-slate-500 font-medium truncate">
                                         {isFa ? km.labelFa : km.labelEn}
                                       </span>
-                                      <div className="my-1.5 flex items-baseline gap-1.5">
-                                        <span className="text-xl font-mono font-black text-slate-900 tracking-tight">
+                                      <div className="my-1 flex items-baseline gap-1">
+                                        <span className="text-base sm:text-xl font-mono font-black text-slate-900 tracking-tight">
                                           {km.value}
                                         </span>
                                         {km.unit && km.unit !== '—' && (
-                                          <span className="text-xs font-mono font-semibold text-slate-500">
+                                          <span className="text-[10px] sm:text-xs font-mono font-semibold text-slate-500">
                                             {km.unit}
                                           </span>
                                         )}
                                       </div>
-                                      <div className="text-[10.5px] text-slate-400 font-normal truncate">
+                                      <div className="text-[9px] sm:text-[10.5px] text-slate-400 font-mono truncate">
                                         {isFa ? km.subtextFa : km.subtextEn}
                                       </div>
                                     </div>
@@ -1418,99 +1528,101 @@ export default function EngineeringValidationConfirmationStep({
                               </div>
                             )}
 
-                            {/* TIER 3: STRUCTURED TECHNICAL GROUPS (Engineering Parameter Cards) */}
+                            {/* TIER 3: STRUCTURED TECHNICAL GROUPS (Clean Engineering Spec Sheets) */}
                             {sec.groups && sec.groups.length > 0 && (
                               <div className="space-y-3 pt-1">
-                                <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                                <div className="flex items-center justify-between border-b border-slate-200/80 pb-1.5">
                                   <div className="flex items-center gap-1.5">
                                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-700">
+                                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-700">
                                       {isFa ? 'گروه‌های مشخصات و الزامات مهندسی' : 'TECHNICAL SPECIFICATION GROUPS'}
                                     </span>
                                   </div>
-                                  <span className="text-[10.5px] text-slate-400 font-mono">
-                                    ISO 4427 / DIN 8074 / INSO
+                                  <span className="text-[10px] text-slate-400 font-mono">
+                                    ISO 4427 / DIN 8074
                                   </span>
                                 </div>
 
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                                   {sec.groups.map((grp, gIdx) => (
                                     <div 
                                       key={gIdx} 
-                                      className="bg-white rounded-xl border border-slate-200/85 p-4 shadow-2xs space-y-3"
+                                      className="bg-white rounded-xl border border-slate-200/90 p-3 sm:p-4 shadow-2xs space-y-2.5"
                                     >
                                       {/* Sub-group Header */}
                                       <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                                        <h5 className="text-xs font-bold text-slate-800 flex items-center gap-2">
-                                          <span className="w-1.5 h-3.5 bg-[#123F8A] rounded-sm shrink-0" />
+                                        <h5 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                          <span className="w-1.5 h-3 bg-[#123F8A] rounded-xs shrink-0" />
                                           <span>{isFa ? grp.titleFa : grp.titleEn}</span>
                                         </h5>
-                                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-50 text-slate-500 border border-slate-100">
-                                          {grp.parameters.length} {isFa ? 'مورد' : 'items'}
+                                        <span className="text-[9.5px] font-mono font-semibold px-1.5 py-0.5 rounded bg-slate-50 text-slate-500 border border-slate-100">
+                                          {grp.parameters.length} {isFa ? 'پارامتر' : 'params'}
                                         </span>
                                       </div>
 
-                                      {/* Parameters in Group */}
-                                      <div className="space-y-2.5">
+                                      {/* Parameters in Group - Clean Spec Row Format */}
+                                      <div className="divide-y divide-slate-100">
                                         {grp.parameters.map((param, pIdx) => {
                                           const tooltipKey = `${sec.id}-${gIdx}-${pIdx}`;
                                           return (
                                             <div 
                                               key={pIdx}
-                                              className="p-2.5 rounded-lg bg-slate-50/70 hover:bg-slate-100/70 transition-colors border border-slate-100 space-y-1.5"
+                                              className="py-2 first:pt-0 last:pb-0 space-y-1"
                                             >
-                                              {/* Label & Context Tooltip */}
+                                              {/* Parameter Label & Value/Unit/Badge in one clear responsive row */}
                                               <div className="flex items-center justify-between gap-2">
-                                                <span className="text-xs font-medium text-slate-600 truncate" title={isFa ? param.paramFa : param.paramEn}>
-                                                  {isFa ? param.paramFa : param.paramEn}
-                                                </span>
-                                                
-                                                {param.infoFa && (
-                                                  <div className="relative group shrink-0">
-                                                    <button
-                                                      type="button"
-                                                      onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setActiveTooltip(activeTooltip === tooltipKey ? null : tooltipKey);
-                                                      }}
-                                                      className="text-slate-400 hover:text-[#123F8A] transition cursor-pointer p-0.5 rounded hover:bg-blue-50"
-                                                      aria-label="More information"
-                                                    >
-                                                      <HelpCircle className="w-3.5 h-3.5" />
-                                                    </button>
-                                                    <div className={`absolute z-30 bottom-full mb-1.5 end-0 w-64 p-3 bg-slate-900 text-white text-[11px] font-sans leading-relaxed rounded-xl shadow-lg border border-slate-700 pointer-events-none transition-opacity ${
-                                                      activeTooltip === tooltipKey ? 'opacity-100 block' : 'opacity-0 hidden group-hover:opacity-100 group-hover:block'
-                                                    }`}>
-                                                      {isFa ? param.infoFa : param.infoEn}
-                                                      <div className="absolute top-full end-2 -mt-1 border-4 border-transparent border-t-slate-900" />
-                                                    </div>
-                                                  </div>
-                                                )}
-                                              </div>
-
-                                              {/* Value, Unit & Status Tag */}
-                                              <div className="flex items-baseline justify-between gap-2 pt-0.5">
-                                                <div className="flex items-baseline gap-1.5">
-                                                  <span className="text-sm font-mono font-black text-slate-900">
-                                                    {param.value}
+                                                <div className="flex items-center gap-1 min-w-0">
+                                                  <span className="text-[11.5px] font-medium text-slate-700 truncate" title={isFa ? param.paramFa : param.paramEn}>
+                                                    {isFa ? param.paramFa : param.paramEn}
                                                   </span>
-                                                  {param.unit && param.unit !== '—' && (
-                                                    <span className="text-xs font-mono font-medium text-slate-500">
-                                                      {param.unit}
-                                                    </span>
+                                                  
+                                                  {param.infoFa && (
+                                                    <div className="relative group shrink-0">
+                                                      <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                          e.stopPropagation();
+                                                          setActiveTooltip(activeTooltip === tooltipKey ? null : tooltipKey);
+                                                        }}
+                                                        className="text-slate-400 hover:text-[#123F8A] transition cursor-pointer p-0.5 rounded"
+                                                        aria-label="More information"
+                                                      >
+                                                        <HelpCircle className="w-3 h-3" />
+                                                      </button>
+                                                      <div className={`absolute z-30 bottom-full mb-1.5 end-0 w-60 p-2.5 bg-slate-900 text-white text-[10.5px] font-sans leading-relaxed rounded-xl shadow-lg border border-slate-700 pointer-events-none transition-opacity ${
+                                                        activeTooltip === tooltipKey ? 'opacity-100 block' : 'opacity-0 hidden group-hover:opacity-100 group-hover:block'
+                                                      }`}>
+                                                        {isFa ? param.infoFa : param.infoEn}
+                                                        <div className="absolute top-full end-2 -mt-1 border-4 border-transparent border-t-slate-900" />
+                                                      </div>
+                                                    </div>
                                                   )}
                                                 </div>
 
-                                                {param.statusTagFa && (
-                                                  <span className="text-[10px] font-sans px-1.5 py-0.5 rounded bg-white text-slate-700 font-semibold border border-slate-200/90 shrink-0">
-                                                    {isFa ? param.statusTagFa : param.statusTagEn}
-                                                  </span>
-                                                )}
+                                                {/* Value, Unit & Status Tag */}
+                                                <div className="flex items-center gap-1.5 shrink-0">
+                                                  <div className="flex items-baseline gap-1">
+                                                    <span className="text-xs sm:text-sm font-mono font-black text-slate-900">
+                                                      {param.value}
+                                                    </span>
+                                                    {param.unit && param.unit !== '—' && (
+                                                      <span className="text-[10px] sm:text-xs font-mono font-medium text-slate-500">
+                                                        {param.unit}
+                                                      </span>
+                                                    )}
+                                                  </div>
+
+                                                  {param.statusTagFa && (
+                                                    <span className="text-[9.5px] font-sans px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold border border-slate-200/80 shrink-0">
+                                                      {isFa ? param.statusTagFa : param.statusTagEn}
+                                                    </span>
+                                                  )}
+                                                </div>
                                               </div>
 
                                               {/* Short Contextual Note */}
                                               {param.infoFa && (
-                                                <p className="text-[10px] text-slate-400 leading-snug line-clamp-1 group-hover:line-clamp-none transition-all">
+                                                <p className="text-[10px] text-slate-400 leading-tight truncate">
                                                   {isFa ? param.infoFa : param.infoEn}
                                                 </p>
                                               )}
@@ -1536,7 +1648,7 @@ export default function EngineeringValidationConfirmationStep({
           {/* ==================================================================== */}
           {/* SECTION E: COMMERCIAL HANDOFF & PROFORMA CONVERSION                 */}
           {/* ==================================================================== */}
-          <section aria-labelledby="commercial-handoff-heading" className="space-y-4 pt-4 border-t border-[#D8E3F0]">
+          <section aria-labelledby="commercial-handoff-heading" className="space-y-3 sm:space-y-4 pt-3 sm:pt-4 border-t border-[#D8E3F0]">
             
             {/* Real-time Confirmation Feedback Banner (Visible upon addition) */}
             <AnimatePresence>
@@ -1546,36 +1658,36 @@ export default function EngineeringValidationConfirmationStep({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6, scale: 0.99 }}
                   transition={{ duration: 0.2 }}
-                  className="bg-emerald-50/90 border border-emerald-500/80 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                  className="bg-emerald-50/90 border border-emerald-500/80 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4"
                 >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white shrink-0 shadow-2xs flex items-center justify-center">
-                      <Check className="w-5 h-5 stroke-[3]" />
+                  <div className="flex items-center gap-3">
+                    <div className="w-8.5 h-8.5 sm:w-9 sm:h-9 rounded-xl bg-emerald-600 text-white shrink-0 shadow-2xs flex items-center justify-center">
+                      <Check className="w-4.5 h-4.5 sm:w-5 sm:h-5 stroke-[3]" />
                     </div>
-                    <div className="space-y-0.5">
+                    <div className="space-y-0.5 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-black text-emerald-950">
-                          {isFa ? 'پیکربندی با موفقیت به پیش‌فاکتور افزوده شد' : 'Configuration Added to Proforma'}
+                        <span className="text-xs sm:text-sm font-black text-emerald-950">
+                          {isFa ? 'پیکربندی به پیش‌فاکتور افزوده شد' : 'Added to Proforma Invoice'}
                         </span>
-                        <span className="text-[11px] font-mono font-bold bg-emerald-200/60 text-emerald-900 px-2 py-0.5 rounded-md">
+                        <span className="text-[10.5px] font-mono font-bold bg-emerald-200/60 text-emerald-900 px-1.5 py-0.5 rounded">
                           {selectedQuantity} {isFa ? 'شاخه' : 'Units'} ({totalMeters.toLocaleString()} m)
                         </span>
                       </div>
-                      <p className="text-xs text-emerald-800 font-medium">
+                      <p className="text-[11px] sm:text-xs text-emerald-800 font-medium leading-tight">
                         {isFa
-                          ? 'ردیف انتخابی ثبت شد. می‌توانید پیش‌فاکتور رسمی را مشاهده یا پارامترهای فنی را مجدداً ویرایش کنید.'
-                          : 'Item registered. You can proceed to review the official proforma or adjust engineering parameters.'}
+                          ? 'ردیف سفارش ثبت شد. می‌توانید پیش‌فاکتور رسمی را مشاهده یا پارامترها را ویرایش کنید.'
+                          : 'Order line registered. You can review the proforma or adjust configuration.'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                  <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 pt-1 sm:pt-0">
                     <button
                       type="button"
                       onClick={handleGoToProforma}
-                      className="flex-1 sm:flex-none h-9.5 px-4.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2 shadow-xs"
+                      className="flex-1 sm:flex-none min-h-[40px] h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
                     >
-                      <span>{isFa ? 'مشاهده پیش‌فاکتور' : 'View Proforma'}</span>
+                      <span>{isFa ? 'مشاهده پیش‌فاکتور رسمی' : 'View Proforma'}</span>
                       {isFa ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                     </button>
                   </div>
@@ -1583,55 +1695,50 @@ export default function EngineeringValidationConfirmationStep({
               )}
             </AnimatePresence>
 
-            {/* Main Commercial Handoff Card */}
-            <div className="bg-white rounded-2xl border border-[#D8E3F0] p-5 sm:p-6 shadow-2xs space-y-4">
+            {/* Reassuring Conversion Card */}
+            <div className="bg-white rounded-xl sm:rounded-2xl border border-[#D8E3F0] p-4 sm:p-6 shadow-2xs space-y-3.5 sm:space-y-4">
               
-              {/* Card Header & Compact Configuration Identity */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 pb-4 border-b border-slate-100">
-                <div className="space-y-1">
+              {/* Header & Verification Reassurance */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                    <h2 id="commercial-handoff-heading" className="text-sm sm:text-base font-black text-slate-900">
-                      {isFa ? 'صدور پیش‌فاکتور رسمی' : 'Proforma Quotation Handoff'}
+                    <h2 id="commercial-handoff-heading" className="text-xs sm:text-base font-black text-slate-900">
+                      {isFa ? 'تأیید نهایی و صدور پیش‌فاکتور' : 'Final Validation & Proforma Order'}
                     </h2>
                   </div>
                   
-                  {/* Compact Identity Block: What is being added */}
-                  <div className="flex items-center gap-2 flex-wrap text-xs text-slate-700 pt-0.5">
-                    <span className="font-bold text-[#123F8A]">
-                      {isFa ? `لوله ${material}` : `${material} Pipe`}
-                    </span>
-                    <span className="text-slate-300">•</span>
-                    <span className="font-mono font-bold text-slate-900">OD {diameter} mm</span>
-                    <span className="text-slate-300">•</span>
-                    <span className="font-mono font-bold text-emerald-700">PN {pressure} Bar</span>
-                    <span className="text-slate-300">•</span>
-                    <span className="font-mono font-bold text-[#123F8A]">SDR {sdr}</span>
-                  </div>
+                  {/* Reassurance Subtext */}
+                  <p className="text-[11px] sm:text-xs text-slate-500 font-normal">
+                    {isFa 
+                      ? '✓ پیکربندی بررسی و تأیید شد · استاندارد DIN 8074 / ISO 4427 · آماده صدور پیش‌فاکتور رسمی'
+                      : '✓ Configuration Reviewed & Validated · DIN 8074 / ISO 4427 · Ready for Official Proforma'
+                    }
+                  </p>
                 </div>
 
-                {/* Live Commercial Metrics Badges */}
-                <div className="flex items-center gap-2 flex-wrap text-xs">
-                  <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 font-mono text-slate-700">
-                    <span className="text-slate-400 font-sans text-[11px] me-1">{isFa ? 'متراژ کل:' : 'Total Length:'}</span>
+                {/* Live Order Metrics Readout */}
+                <div className="flex items-center gap-2 flex-wrap text-xs shrink-0 font-mono">
+                  <div className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700">
+                    <span className="text-slate-400 font-sans text-[10.5px] me-1">{isFa ? 'متراژ:' : 'Length:'}</span>
                     <span className="font-bold text-[#123F8A]">{totalMeters.toLocaleString()} {isFa ? 'متر' : 'm'}</span>
                   </div>
-                  <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 font-mono text-slate-700">
-                    <span className="text-slate-400 font-sans text-[11px] me-1">{isFa ? 'وزن تقریبی:' : 'Est. Weight:'}</span>
+                  <div className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-700">
+                    <span className="text-slate-400 font-sans text-[10.5px] me-1">{isFa ? 'وزن:' : 'Weight:'}</span>
                     <span className="font-bold text-slate-900">{totalWeightKg.toLocaleString()} kg</span>
                   </div>
                 </div>
               </div>
 
-              {/* Action Controls & Primary CTA Area */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pt-1">
+              {/* Action Hierarchy: Primary CTA (Add/View Proforma) > Secondary (Edit) > Tertiary (Consultation) */}
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
                 
-                {/* Secondary Actions (Left/Start) */}
+                {/* Secondary & Tertiary Actions (Left/Start) */}
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={onBackToConfig}
-                    className="h-10 px-3.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
+                    className="min-h-[44px] sm:min-h-[40px] h-10 px-3.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
                     title={isFa ? 'ویرایش پارامترهای فنی' : 'Edit Parameters'}
                   >
                     <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
@@ -1641,23 +1748,23 @@ export default function EngineeringValidationConfirmationStep({
                   <button
                     type="button"
                     onClick={handleNavigateToContact}
-                    className="h-10 px-3.5 rounded-xl border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs active:scale-98"
+                    className="min-h-[44px] sm:min-h-[40px] h-10 px-3 rounded-xl border border-transparent hover:border-slate-200 text-slate-600 hover:text-[#123F8A] active:bg-slate-100 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
-                    <PhoneCall className="w-3.5 h-3.5 text-slate-500" />
+                    <PhoneCall className="w-3.5 h-3.5 text-slate-400" />
                     <span>{isFa ? 'مشاوره مهندسی' : 'Consultation'}</span>
                   </button>
                 </div>
 
-                {/* Primary CTA (Right/End) */}
-                <div className="flex items-center gap-2.5">
+                {/* Primary CTA (Right/End) - Strong Visual Treatment */}
+                <div className="flex items-center">
                   <button
                     type="button"
                     disabled={isAdding}
                     onClick={isAddedToCart ? handleGoToProforma : handleAddToCart}
-                    className={`w-full sm:w-auto h-10 px-6 rounded-xl font-bold text-xs shadow-sm transition cursor-pointer flex items-center justify-center gap-2 active:scale-98 text-white select-none ${
+                    className={`w-full sm:w-auto min-h-[44px] h-11 px-6 rounded-xl font-black text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center justify-center gap-2 active:scale-98 text-white select-none ${
                       isAddedToCart
                         ? 'bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800'
-                        : 'bg-[#123F8A] hover:bg-blue-800 active:bg-blue-900'
+                        : 'bg-[#123F8A] hover:bg-blue-800 active:bg-blue-900 shadow-md shadow-blue-900/15'
                     }`}
                   >
                     {isAdding ? (
@@ -1668,13 +1775,13 @@ export default function EngineeringValidationConfirmationStep({
                     ) : isAddedToCart ? (
                       <>
                         <Check className="w-4 h-4 stroke-[3]" />
-                        <span>{isFa ? 'مشاهده پیش‌فاکتور' : 'View Proforma'}</span>
+                        <span>{isFa ? 'مشاهده پیش‌فاکتور رسمی' : 'View Proforma Invoice'}</span>
                         {isFa ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                       </>
                     ) : (
                       <>
                         <ShoppingCart className="w-4 h-4" />
-                        <span>{isFa ? 'افزودن به پیش‌فاکتور' : 'Add to Proforma Invoice'}</span>
+                        <span>{isFa ? 'افزودن به پیش‌فاکتور رسمی' : 'Add to Proforma Invoice'}</span>
                       </>
                     )}
                   </button>
@@ -1687,6 +1794,63 @@ export default function EngineeringValidationConfirmationStep({
 
         </div>
       </main>
+
+      {/* MOBILE STICKY BOTTOM ACTION BAR (ONLY ON MOBILE SCREENS < 640px) */}
+      <div className="block sm:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#D8E3F0] p-2.5 px-3.5 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
+        <div className="flex items-center justify-between gap-2.5">
+          {/* Secondary Action & Quick Reference */}
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onBackToConfig}
+              className="min-h-[44px] h-11 px-3 rounded-xl border border-slate-200 bg-white active:bg-slate-100 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1 shrink-0"
+              title={isFa ? 'ویرایش پارامترها' : 'Edit Parameters'}
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+              <span className="hidden xs:inline">{isFa ? 'ویرایش' : 'Edit'}</span>
+            </button>
+            
+            <div className="min-w-0 font-mono text-[11px] leading-tight">
+              <span className="font-extrabold text-[#123F8A] block truncate">
+                OD{diameter} PN{pressure} SDR{sdr}
+              </span>
+              <span className="text-slate-500 font-sans text-[10px] block truncate">
+                {totalMeters.toLocaleString()} {isFa ? 'متر' : 'm'} · {totalWeightKg.toLocaleString()} kg
+              </span>
+            </div>
+          </div>
+
+          {/* Dominant Primary Action Button */}
+          <button
+            type="button"
+            disabled={isAdding}
+            onClick={isAddedToCart ? handleGoToProforma : handleAddToCart}
+            className={`flex-1 min-h-[44px] h-11 px-4 rounded-xl font-black text-xs shadow-md transition flex items-center justify-center gap-1.5 active:scale-98 text-white select-none shrink-0 ${
+              isAddedToCart
+                ? 'bg-emerald-600 active:bg-emerald-700 shadow-emerald-900/15'
+                : 'bg-[#123F8A] active:bg-blue-800 shadow-blue-900/20'
+            }`}
+          >
+            {isAdding ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>{isFa ? 'در حال ثبت...' : 'Adding...'}</span>
+              </>
+            ) : isAddedToCart ? (
+              <>
+                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                <span>{isFa ? 'مشاهده پیش‌فاکتور' : 'View Proforma'}</span>
+                {isFa ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+              </>
+            ) : (
+              <>
+                <ShoppingCart className="w-3.5 h-3.5" />
+                <span>{isFa ? 'افزودن به پیش‌فاکتور' : 'Add to Proforma'}</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

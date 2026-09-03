@@ -753,6 +753,8 @@ interface EngineeringConfiguratorProps {
   PRODUCTS: any[];
   initialStep?: 'application' | 'result';
   triggerAlert?: (message: string, type?: 'success' | 'error' | 'info') => void;
+  editingCartItemId?: string | null;
+  onReturnToProforma?: () => void;
 }
 
 function getAssistantRecommendation(step: number, config: PipeConfig, industry: string, isFa: boolean) {
@@ -909,7 +911,9 @@ export default function EngineeringConfigurator({
   generateReportPDF,
   PRODUCTS,
   initialStep,
-  triggerAlert = () => {}
+  triggerAlert = () => {},
+  editingCartItemId,
+  onReturnToProforma
 }: EngineeringConfiguratorProps) {
 
   // 5 Major Stages:
@@ -1008,13 +1012,7 @@ export default function EngineeringConfigurator({
     };
   }, []);
 
-  // Smooth scroll to top of question workspace when step changes
-  useEffect(() => {
-    if (mainQuestionScrollRef.current) {
-      mainQuestionScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, [currentQuestion]);
-
+  // Fixed view for questions without unexpected scroll jumps
   // Standard info modal state
   const [activeStandardModal, setActiveStandardModal] = useState<{ id: string; name: string; titleFa: string; titleEn: string; descFa: string; descEn: string } | null>(null);
 
@@ -1516,9 +1514,6 @@ export default function EngineeringConfigurator({
           }
           return prev;
         });
-        if (mainQuestionScrollRef.current) {
-          mainQuestionScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-        }
         playUiSound('next');
         setTimeout(() => {
           isAdvancingRef.current = false;
@@ -1557,9 +1552,6 @@ export default function EngineeringConfigurator({
 
     if (currentQuestion < 7) {
       setCurrentQuestion((prev) => Math.min(7, prev + 1));
-      if (mainQuestionScrollRef.current) {
-        mainQuestionScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-      }
       setTimeout(() => {
         isAdvancingRef.current = false;
         setIsTransitioningStep(false);
@@ -1583,9 +1575,6 @@ export default function EngineeringConfigurator({
 
     if (currentQuestion > 1) {
       setCurrentQuestion((prev) => Math.max(1, prev - 1));
-      if (mainQuestionScrollRef.current) {
-        mainQuestionScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-      }
     } else {
       setConfirmExitModalOpen(true);
     }
@@ -2456,7 +2445,7 @@ export default function EngineeringConfigurator({
                               getProjectName={getProjectName}
                               onRequestQuotation={() => {
                                 playUiSound('select');
-                                setCurrentPage('order');
+                                setCurrentPage('cart');
                               }}
                               onRequestConsultation={() => {
                                 playUiSound('select');
@@ -2585,7 +2574,7 @@ export default function EngineeringConfigurator({
               type="button"
               disabled={!isSelectedForStep(currentQuestion) || isTransitioningStep}
               onClick={handleGoToNextStep}
-              className={`hidden sm:flex h-9 px-4 sm:px-5 rounded-lg text-xs font-extrabold shadow-sm items-center gap-2 transition cursor-pointer active:scale-95 group ${
+              className={`flex h-10 sm:h-9 px-3 sm:px-5 rounded-xl sm:rounded-lg text-xs font-extrabold shadow-sm items-center gap-1.5 sm:gap-2 transition cursor-pointer active:scale-95 group shrink-0 ${
                 isSelectedForStep(currentQuestion)
                   ? 'bg-[#123F8A] hover:bg-[#0C2B5C] text-white ring-2 ring-[#123F8A]/25 hover:-translate-y-0.5'
                   : 'bg-slate-200 text-slate-400 opacity-60 cursor-not-allowed border border-slate-300'
@@ -2593,7 +2582,8 @@ export default function EngineeringConfigurator({
               aria-disabled={!isSelectedForStep(currentQuestion)}
               aria-label={isFa ? 'تأیید و گام بعدی' : 'Validate & Continue'}
             >
-              <span>{isFa ? 'تأیید و گام بعدی' : 'Validate & Continue'}</span>
+              <span>{isFa ? 'گام بعدی' : 'Next Step'}</span>
+              <span className="hidden sm:inline">{isFa ? ' (تأیید)' : ''}</span>
               {isFa ? (
                 <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
               ) : (
@@ -2622,7 +2612,7 @@ export default function EngineeringConfigurator({
                 type="button"
                 onClick={() => {
                   playUiSound('select');
-                  setCurrentPage('order');
+                  setCurrentPage('cart');
                 }}
                 className="h-10 sm:h-9 px-2.5 sm:px-3.5 rounded-xl sm:rounded-lg border border-[#D8E3F0] hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-2xs"
                 aria-label={isFa ? 'استعلام قیمت' : 'RFQ'}
@@ -2716,9 +2706,26 @@ export default function EngineeringConfigurator({
                   addProductToCart={addProductToCart}
                   setCurrentPage={setCurrentPage}
                   generateReportPDF={generateReportPDF}
-                  onNavigateToOrder={() => setCurrentPage('order')}
+                  onNavigateToOrder={() => {
+                    if (onReturnToProforma) {
+                      onReturnToProforma();
+                    } else {
+                      setCurrentPage('cart');
+                    }
+                  }}
                   onBackToConfig={() => setActiveStep(4)}
+                  onExit={() => {
+                    if (editingCartItemId && onReturnToProforma) {
+                      onReturnToProforma();
+                    } else if (editingCartItemId) {
+                      setCurrentPage('cart');
+                    } else {
+                      setConfirmExitModalOpen(true);
+                    }
+                  }}
                   triggerAlert={triggerAlert}
+                  isReviewMode={!!editingCartItemId}
+                  onReturnToProforma={onReturnToProforma}
                 />
               )}
             </div>
@@ -2913,51 +2920,51 @@ export default function EngineeringConfigurator({
                     </div>
 
                     <div className="overflow-x-auto">
-                      <table className="w-full text-xs font-mono text-left border-collapse">
+                      <table className={`w-full text-xs font-mono border-collapse ${isFa ? 'text-right' : 'text-left'}`} dir={isFa ? 'rtl' : 'ltr'}>
                         <thead>
                           <tr className="bg-slate-100 text-[#123D82] uppercase text-[11px] font-bold border-b border-slate-200">
-                            <th className="p-3">{isFa ? 'شاخص مهندسی' : 'Engineering Parameter'}</th>
-                            <th className="p-3">{compareRevA} {compareRevA === 'R03' ? '(Selected)' : ''}</th>
-                            <th className="p-3">{compareRevB}</th>
-                            <th className="p-3 text-right">{isFa ? 'تفاوت (Delta)' : 'Difference'}</th>
+                            <th className={`p-3 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'شاخص مهندسی' : 'Engineering Parameter'}</th>
+                            <th className="p-3 text-center">{compareRevA} {compareRevA === 'R03' ? (isFa ? '(انتخاب شده)' : '(Selected)') : ''}</th>
+                            <th className="p-3 text-center">{compareRevB}</th>
+                            <th className={`p-3 ${isFa ? 'text-left' : 'text-right'}`}>{isFa ? 'تفاوت (Delta)' : 'Difference'}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200">
                           <tr className="hover:bg-slate-50">
-                            <td className="p-3 font-bold text-slate-800">{isFa ? 'گرید رزین متریال' : 'Material Resin Grade'}</td>
-                            <td className="p-3 font-extrabold text-[#123D82]">PE100 High Density</td>
-                            <td className="p-3 text-slate-600">PE80 Standard</td>
-                            <td className="p-3 text-right font-bold text-emerald-600">+25% MRS Stress Rating</td>
+                            <td className={`p-3 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'گرید رزین متریال' : 'Material Resin Grade'}</td>
+                            <td className="p-3 font-extrabold text-[#123D82] text-center" dir="ltr"><span className="tech-val">PE100 High Density</span></td>
+                            <td className="p-3 text-slate-600 text-center" dir="ltr"><span className="tech-val">PE80 Standard</span></td>
+                            <td className={`p-3 ${isFa ? 'text-left' : 'text-right'} font-bold text-emerald-600`} dir="ltr"><span className="tech-val">+25% MRS Stress Rating</span></td>
                           </tr>
                           <tr className="hover:bg-slate-50">
-                            <td className="p-3 font-bold text-slate-800">{isFa ? 'کلاس فشار اسمی (PN)' : 'Nominal Pressure Rating'}</td>
-                            <td className="p-3 font-extrabold text-[#123D82]">PN 10.0 Bar</td>
-                            <td className="p-3 text-slate-600">PN 8.0 Bar</td>
-                            <td className="p-3 text-right font-bold text-emerald-600">+2.0 Bar (+25%)</td>
+                            <td className={`p-3 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'کلاس فشار اسمی (PN)' : 'Nominal Pressure Rating'}</td>
+                            <td className="p-3 font-extrabold text-[#123D82] text-center" dir="ltr"><span className="tech-val">PN 10.0 Bar</span></td>
+                            <td className="p-3 text-slate-600 text-center" dir="ltr"><span className="tech-val">PN 8.0 Bar</span></td>
+                            <td className={`p-3 ${isFa ? 'text-left' : 'text-right'} font-bold text-emerald-600`} dir="ltr"><span className="tech-val">+2.0 Bar (+25%)</span></td>
                           </tr>
                           <tr className="hover:bg-slate-50">
-                            <td className="p-3 font-bold text-slate-800">{isFa ? 'وزن هر متر طول' : 'Unit Weight (kg/m)'}</td>
-                            <td className="p-3 font-extrabold text-[#123D82]">2.45 kg/m</td>
-                            <td className="p-3 text-slate-600">1.95 kg/m</td>
-                            <td className="p-3 text-right font-bold text-amber-600">+0.50 kg/m (+25.6%)</td>
+                            <td className={`p-3 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'وزن هر متر طول' : 'Unit Weight (kg/m)'}</td>
+                            <td className="p-3 font-extrabold text-[#123D82] text-center" dir="ltr"><span className="tech-val">2.45 kg/m</span></td>
+                            <td className="p-3 text-slate-600 text-center" dir="ltr"><span className="tech-val">1.95 kg/m</span></td>
+                            <td className={`p-3 ${isFa ? 'text-left' : 'text-right'} font-bold text-amber-600`} dir="ltr"><span className="tech-val">+0.50 kg/m (+25.6%)</span></td>
                           </tr>
                           <tr className="hover:bg-slate-50">
-                            <td className="p-3 font-bold text-slate-800">{isFa ? 'برآورد هزینه هر متر' : 'Est. Cost per Meter'}</td>
-                            <td className="p-3 font-extrabold text-[#FF7A1A]">$24.50 / m</td>
-                            <td className="p-3 text-slate-600">$19.80 / m</td>
-                            <td className="p-3 text-right font-bold text-amber-600">+$4.70 / m</td>
+                            <td className={`p-3 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'برآورد هزینه هر متر' : 'Est. Cost per Meter'}</td>
+                            <td className="p-3 font-extrabold text-[#FF7A1A] text-center" dir="ltr"><span className="tech-val">$24.50 / m</span></td>
+                            <td className="p-3 text-slate-600 text-center" dir="ltr"><span className="tech-val">$19.80 / m</span></td>
+                            <td className={`p-3 ${isFa ? 'text-left' : 'text-right'} font-bold text-amber-600`} dir="ltr"><span className="tech-val">+$4.70 / m</span></td>
                           </tr>
                           <tr className="hover:bg-slate-50">
-                            <td className="p-3 font-bold text-slate-800">{isFa ? 'طول عمر تضمینی' : 'Guaranteed Life'}</td>
-                            <td className="p-3 font-extrabold text-emerald-600">50+ Years</td>
-                            <td className="p-3 text-slate-600">35 Years</td>
-                            <td className="p-3 text-right font-bold text-emerald-600">+15 Years (+42.8%)</td>
+                            <td className={`p-3 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'طول عمر تضمینی' : 'Guaranteed Life'}</td>
+                            <td className="p-3 font-extrabold text-emerald-600 text-center" dir="ltr"><span className="tech-val">50+ Years</span></td>
+                            <td className="p-3 text-slate-600 text-center" dir="ltr"><span className="tech-val">35 Years</span></td>
+                            <td className={`p-3 ${isFa ? 'text-left' : 'text-right'} font-bold text-emerald-600`} dir="ltr"><span className="tech-val">+15 Years (+42.8%)</span></td>
                           </tr>
                           <tr className="hover:bg-slate-50">
-                            <td className="p-3 font-bold text-slate-800">{isFa ? 'ضریب اطمینان هیدرواستاتیک' : 'Hydrostatic Safety Margin'}</td>
-                            <td className="p-3 font-extrabold text-emerald-600">SF = 1.65x</td>
-                            <td className="p-3 text-slate-600">SF = 1.30x</td>
-                            <td className="p-3 text-right font-bold text-emerald-600">+0.35x Higher Margin</td>
+                            <td className={`p-3 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'ضریب اطمینان هیدرواستاتیک' : 'Hydrostatic Safety Margin'}</td>
+                            <td className="p-3 font-extrabold text-emerald-600 text-center" dir="ltr"><span className="tech-val">SF = 1.65x</span></td>
+                            <td className="p-3 text-slate-600 text-center" dir="ltr"><span className="tech-val">SF = 1.30x</span></td>
+                            <td className={`p-3 ${isFa ? 'text-left' : 'text-right'} font-bold text-emerald-600`} dir="ltr"><span className="tech-val">+0.35x Higher Margin</span></td>
                           </tr>
                         </tbody>
                       </table>
@@ -3316,45 +3323,45 @@ export default function EngineeringConfigurator({
                     </div>
 
                     <div className="overflow-x-auto">
-                      <table className="w-full text-xs font-mono text-left border-collapse">
+                      <table className={`w-full text-xs font-mono border-collapse ${isFa ? 'text-right' : 'text-left'}`} dir={isFa ? 'rtl' : 'ltr'}>
                         <thead>
                           <tr className="bg-slate-50 text-slate-500 text-[10px] uppercase border-b border-slate-200">
-                            <th className="p-2">{isFa ? 'شرح کالا / متریال' : 'Item Description'}</th>
-                            <th className="p-2">{isFa ? 'تعداد/متراژ' : 'Qty/Len'}</th>
-                            <th className="p-2">{isFa ? 'وزن کل' : 'Weight'}</th>
-                            <th className="p-2 text-right">{isFa ? 'مبلغ کل' : 'Total Cost'}</th>
+                            <th className={`p-2 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'شرح کالا / متریال' : 'Item Description'}</th>
+                            <th className={`p-2 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'تعداد/متراژ' : 'Qty/Len'}</th>
+                            <th className={`p-2 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'وزن کل' : 'Weight'}</th>
+                            <th className={`p-2 ${isFa ? 'text-left' : 'text-right'}`}>{isFa ? 'مبلغ کل' : 'Total Cost'}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 text-[11px]">
                           <tr>
-                            <td className="p-2 font-bold text-slate-800">PE100 Pipe OD110 PN10 (10.0mm Wall)</td>
-                            <td className="p-2 text-slate-600">1,000 m</td>
-                            <td className="p-2 text-slate-600">2,450 kg</td>
-                            <td className="p-2 text-right font-bold text-[#123D82]">$24,500</td>
+                            <td className={`p-2 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">PE100 Pipe OD110 PN10 (10.0mm Wall)</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">1,000 m</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">2,450 kg</span></td>
+                            <td className={`p-2 ${isFa ? 'text-left' : 'text-right'} font-bold text-[#123D82]`} dir="ltr"><span className="tech-val">$24,500</span></td>
                           </tr>
                           <tr>
-                            <td className="p-2 font-bold text-slate-800">PE100 Electrofusion Couplers 110mm PN16</td>
-                            <td className="p-2 text-slate-600">120 pcs</td>
-                            <td className="p-2 text-slate-600">180 kg</td>
-                            <td className="p-2 text-right font-bold text-[#123D82]">$2,160</td>
+                            <td className={`p-2 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">PE100 Electrofusion Couplers 110mm PN16</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">120 pcs</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">180 kg</span></td>
+                            <td className={`p-2 ${isFa ? 'text-left' : 'text-right'} font-bold text-[#123D82]`} dir="ltr"><span className="tech-val">$2,160</span></td>
                           </tr>
                           <tr>
-                            <td className="p-2 font-bold text-slate-800">PE Stub Ends & Backing Flanges 110mm</td>
-                            <td className="p-2 text-slate-600">24 sets</td>
-                            <td className="p-2 text-slate-600">96 kg</td>
-                            <td className="p-2 text-right font-bold text-[#123D82]">$1,080</td>
+                            <td className={`p-2 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">PE Stub Ends & Backing Flanges 110mm</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">24 sets</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">96 kg</span></td>
+                            <td className={`p-2 ${isFa ? 'text-left' : 'text-right'} font-bold text-[#123D82]`} dir="ltr"><span className="tech-val">$1,080</span></td>
                           </tr>
                           <tr>
-                            <td className="p-2 font-bold text-slate-800">PE 90° Molded Bends 110mm PN10</td>
-                            <td className="p-2 text-slate-600">16 pcs</td>
-                            <td className="p-2 text-slate-600">48 kg</td>
-                            <td className="p-2 text-right font-bold text-[#123D82]">$512</td>
+                            <td className={`p-2 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">PE 90° Molded Bends 110mm PN10</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">16 pcs</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">48 kg</span></td>
+                            <td className={`p-2 ${isFa ? 'text-left' : 'text-right'} font-bold text-[#123D82]`} dir="ltr"><span className="tech-val">$512</span></td>
                           </tr>
                           <tr>
-                            <td className="p-2 font-bold text-slate-800">Concrete Thrust Anchors & Sand Bedding</td>
-                            <td className="p-2 text-slate-600">1 Lot</td>
-                            <td className="p-2 text-slate-600">N/A</td>
-                            <td className="p-2 text-right font-bold text-[#123D82]">$1,800</td>
+                            <td className={`p-2 font-bold text-slate-800 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">Concrete Thrust Anchors & Sand Bedding</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">1 Lot</span></td>
+                            <td className={`p-2 text-slate-600 ${isFa ? 'text-right' : 'text-left'}`} dir="ltr"><span className="tech-val">N/A</span></td>
+                            <td className={`p-2 ${isFa ? 'text-left' : 'text-right'} font-bold text-[#123D82]`} dir="ltr"><span className="tech-val">$1,800</span></td>
                           </tr>
                         </tbody>
                       </table>
@@ -4152,53 +4159,53 @@ export default function EngineeringConfigurator({
               {/* Matrix Table */}
               <div className="p-6 overflow-y-auto space-y-4">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs font-mono text-left border-collapse">
+                  <table className={`w-full text-xs font-mono border-collapse ${isFa ? 'text-right' : 'text-left'}`} dir={isFa ? 'rtl' : 'ltr'}>
                     <thead>
                       <tr className="bg-slate-100 text-slate-600 text-[10px] uppercase border-b border-slate-200">
-                        <th className="p-3">Engineering Metric</th>
-                        <th className="p-3 bg-emerald-50 text-emerald-800 border-x border-emerald-200">
-                          R03 (Current)
+                        <th className={`p-3 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'شاخص مهندسی' : 'Engineering Metric'}</th>
+                        <th className="p-3 bg-emerald-50 text-emerald-800 border-x border-emerald-200 text-center">
+                          <span dir="ltr">R03 {isFa ? '(فعلی)' : '(Current)'}</span>
                         </th>
-                        <th className="p-3">R02 (Prior)</th>
-                        <th className="p-3">R01 (Initial)</th>
+                        <th className="p-3 text-center"><span dir="ltr">R02 {isFa ? '(قبلی)' : '(Prior)'}</span></th>
+                        <th className="p-3 text-center"><span dir="ltr">R01 {isFa ? '(اولیه)' : '(Initial)'}</span></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200 text-slate-800">
                       <tr>
-                        <td className="p-3 font-bold text-slate-900">Resin Specification</td>
-                        <td className="p-3 bg-emerald-50 font-extrabold text-emerald-700 border-x border-emerald-200">PE100 Virgin Black</td>
-                        <td className="p-3">PE100 Standard</td>
-                        <td className="p-3 text-slate-500">PE80 Commercial</td>
+                        <td className={`p-3 font-bold text-slate-900 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'مشخصات رزین' : 'Resin Specification'}</td>
+                        <td className="p-3 bg-emerald-50 font-extrabold text-emerald-700 border-x border-emerald-200 text-center" dir="ltr"><span className="tech-val">PE100 Virgin Black</span></td>
+                        <td className="p-3 text-center" dir="ltr"><span className="tech-val">PE100 Standard</span></td>
+                        <td className="p-3 text-slate-500 text-center" dir="ltr"><span className="tech-val">PE80 Commercial</span></td>
                       </tr>
                       <tr>
-                        <td className="p-3 font-bold text-slate-900">Pressure Rating</td>
-                        <td className="p-3 bg-emerald-50 font-extrabold text-[#123D82] border-x border-emerald-200">PN 10.0 Bar</td>
-                        <td className="p-3">PN 10.0 Bar</td>
-                        <td className="p-3 text-slate-500">PN 8.0 Bar</td>
+                        <td className={`p-3 font-bold text-slate-900 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'رده فشار اسمی' : 'Pressure Rating'}</td>
+                        <td className="p-3 bg-emerald-50 font-extrabold text-[#123D82] border-x border-emerald-200 text-center" dir="ltr"><span className="tech-val">PN 10.0 Bar</span></td>
+                        <td className="p-3 text-center" dir="ltr"><span className="tech-val">PN 10.0 Bar</span></td>
+                        <td className="p-3 text-slate-500 text-center" dir="ltr"><span className="tech-val">PN 8.0 Bar</span></td>
                       </tr>
                       <tr>
-                        <td className="p-3 font-bold text-slate-900">Wall Thickness (SDR)</td>
-                        <td className="p-3 bg-emerald-50 font-extrabold text-[#FF7A1A] border-x border-emerald-200">10.0 mm (SDR 11)</td>
-                        <td className="p-3">8.2 mm (SDR 13.6)</td>
-                        <td className="p-3 text-slate-500">6.8 mm (SDR 17)</td>
+                        <td className={`p-3 font-bold text-slate-900 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'ضخامت دیواره (SDR)' : 'Wall Thickness (SDR)'}</td>
+                        <td className="p-3 bg-emerald-50 font-extrabold text-[#FF7A1A] border-x border-emerald-200 text-center" dir="ltr"><span className="tech-val">10.0 mm (SDR 11)</span></td>
+                        <td className="p-3 text-center" dir="ltr"><span className="tech-val">8.2 mm (SDR 13.6)</span></td>
+                        <td className="p-3 text-slate-500 text-center" dir="ltr"><span className="tech-val">6.8 mm (SDR 17)</span></td>
                       </tr>
                       <tr>
-                        <td className="p-3 font-bold text-slate-900">Safety Factor (SF)</td>
-                        <td className="p-3 bg-emerald-50 font-extrabold text-emerald-600 border-x border-emerald-200">1.65x (High Margin)</td>
-                        <td className="p-3 text-amber-600">1.25x (Borderline)</td>
-                        <td className="p-3 text-red-500 font-bold">1.05x (Failed)</td>
+                        <td className={`p-3 font-bold text-slate-900 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'ضریب اطمینان (SF)' : 'Safety Factor (SF)'}</td>
+                        <td className="p-3 bg-emerald-50 font-extrabold text-emerald-600 border-x border-emerald-200 text-center" dir="ltr"><span className="tech-val">1.65x {isFa ? '(حاشیه امن بالا)' : '(High Margin)'}</span></td>
+                        <td className="p-3 text-amber-600 text-center" dir="ltr"><span className="tech-val">1.25x {isFa ? '(مرزی)' : '(Borderline)'}</span></td>
+                        <td className="p-3 text-red-500 font-bold text-center" dir="ltr"><span className="tech-val">1.05x {isFa ? '(رد شده)' : '(Failed)'}</span></td>
                       </tr>
                       <tr>
-                        <td className="p-3 font-bold text-slate-900">Design Longevity</td>
-                        <td className="p-3 bg-emerald-50 font-extrabold text-emerald-700 border-x border-emerald-200">50+ Years Certified</td>
-                        <td className="p-3">35 Years</td>
-                        <td className="p-3 text-slate-500">20 Years</td>
+                        <td className={`p-3 font-bold text-slate-900 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'طول عمر طراحی' : 'Design Longevity'}</td>
+                        <td className="p-3 bg-emerald-50 font-extrabold text-emerald-700 border-x border-emerald-200 text-center" dir="ltr"><span className="tech-val">50+ Years Certified</span></td>
+                        <td className="p-3 text-center" dir="ltr"><span className="tech-val">35 Years</span></td>
+                        <td className="p-3 text-slate-500 text-center" dir="ltr"><span className="tech-val">20 Years</span></td>
                       </tr>
                       <tr>
-                        <td className="p-3 font-bold text-slate-900">Health Score</td>
-                        <td className="p-3 bg-emerald-50 font-black text-emerald-600 text-sm border-x border-emerald-200">96 / 100</td>
-                        <td className="p-3 text-amber-600 font-bold">78 / 100</td>
-                        <td className="p-3 text-red-500 font-bold">54 / 100</td>
+                        <td className={`p-3 font-bold text-slate-900 ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'امتیاز سلامت مهندسی' : 'Health Score'}</td>
+                        <td className="p-3 bg-emerald-50 font-black text-emerald-600 text-sm border-x border-emerald-200 text-center" dir="ltr"><span className="tech-val">96 / 100</span></td>
+                        <td className="p-3 text-amber-600 font-bold text-center" dir="ltr"><span className="tech-val">78 / 100</span></td>
+                        <td className="p-3 text-red-500 font-bold text-center" dir="ltr"><span className="tech-val">54 / 100</span></td>
                       </tr>
                     </tbody>
                   </table>
@@ -4228,7 +4235,7 @@ export default function EngineeringConfigurator({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-[10000] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
@@ -4269,11 +4276,17 @@ export default function EngineeringConfigurator({
                   type="button"
                   onClick={() => {
                     setConfirmExitModalOpen(false);
-                    setCurrentPage('home');
+                    if (editingCartItemId && onReturnToProforma) {
+                      onReturnToProforma();
+                    } else if (editingCartItemId) {
+                      setCurrentPage('cart');
+                    } else {
+                      setCurrentPage('home');
+                    }
                   }}
                   className="bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold px-5 py-2.5 rounded-xl transition shadow-md shadow-red-600/20 cursor-pointer"
                 >
-                  {isFa ? 'تایید و خروج' : 'Confirm & Exit'}
+                  {isFa ? (editingCartItemId ? 'بازگشت به پیش‌فاکتور' : 'تایید و خروج') : (editingCartItemId ? 'Return to Proforma' : 'Confirm & Exit')}
                 </button>
               </div>
             </motion.div>

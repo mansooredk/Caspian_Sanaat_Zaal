@@ -15,7 +15,9 @@ import {
   ArrowRight, 
   ArrowLeft,
   ShieldCheck, 
-  Check 
+  Check,
+  Sliders,
+  SlidersHorizontal
 } from 'lucide-react';
 import { CartItem } from '../App';
 import { PipeConfig, Page } from '../types';
@@ -63,6 +65,8 @@ export default function ProformaQuotationWorkspace({
   setCartSubmitted,
   handleRemoveItem,
   handleQuantityChange,
+  handleLoadIntoConfigurator,
+  handleDuplicateItem,
   setCurrentPage,
   onReturnToConfigurator,
   triggerAlert,
@@ -187,6 +191,14 @@ export default function ProformaQuotationWorkspace({
   const handleSubmitProcurement = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
+    if (cart.length === 0) {
+      triggerAlert(
+        isFa ? 'پیش‌فاکتور خالی است. لطفاً ابتدا یک محصول به جدول اضافه فرمایید.' : 'Proforma is empty. Please add a product first.',
+        'error'
+      );
+      return;
+    }
+
     if (!customerInfo.phone || !customerInfo.phone.trim()) {
       triggerAlert(
         isFa ? 'شماره تماس الزامی است. جهت هماهنگی و بررسی استعلام، لطفاً شماره تلفن همراه یا ثابت معتبر وارد نمایید.' : 'Phone number is strictly required as the primary contact method.',
@@ -247,49 +259,6 @@ export default function ProformaQuotationWorkspace({
       setIsSubmittingCart(false);
     }
   };
-
-  // ==========================================================================
-  // RENDER: EMPTY STATE
-  // ==========================================================================
-  if (cart.length === 0 && !cartSubmitted) {
-    return (
-      <div className="w-full bg-[#F7F9FC] min-h-[75vh] py-16 px-4 sm:px-6 lg:px-8 font-sans select-none flex items-center justify-center" dir={isFa ? 'rtl' : 'ltr'}>
-        <motion.div 
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="bg-white rounded-2xl border border-[#E2E8F0] p-8 sm:p-10 text-center max-w-md mx-auto space-y-5 shadow-xs"
-        >
-          <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-500 mx-auto">
-            <Package className="w-6 h-6 stroke-[1.5]" />
-          </div>
-
-          <div className="space-y-1.5">
-            <h2 className="text-lg font-bold text-[#0F172A]">
-              {isFa ? 'جدول استعلام تامین شما خالی است' : 'Your procurement request is empty'}
-            </h2>
-            <p className="text-xs sm:text-sm text-[#64748B] leading-relaxed">
-              {isFa 
-                ? 'برای ادامه، یک محصول تاییدشده از کاتالوگ مهندسی را اضافه نمایید.'
-                : 'Add an engineering-approved product from the catalog to build your order sheet.'
-              }
-            </p>
-          </div>
-
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={handleGoToProducts}
-              className="w-full px-5 py-3 rounded-xl bg-[#123F8A] hover:bg-[#0f3473] active:bg-[#0b2756] text-white text-xs font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-sm"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{isFa ? 'مشاهده کاتالوگ و افزودن محصول' : 'Browse Products'}</span>
-            </button>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
 
   // ==========================================================================
   // RENDER: SUBMITTED SUCCESS STATE (ZERO PRICES)
@@ -521,10 +490,17 @@ export default function ProformaQuotationWorkspace({
               <span>{isFa ? 'بازگشت به مهندسی' : 'Back to Engineering'}</span>
             </button>
 
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/80 shadow-2xs">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-              <span>✓ {isFa ? 'تاییدشده مهندسی' : 'Engineering Verified'}</span>
-            </span>
+            {cart.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/80 shadow-2xs">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>✓ {isFa ? 'تاییدشده مهندسی' : 'Engineering Verified'}</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full border border-slate-200/80 shadow-2xs">
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
+                <span>{isFa ? 'در انتظار انتخاب محصول' : 'Pending Product Selection'}</span>
+              </span>
+            )}
           </div>
         </div>
 
@@ -543,25 +519,68 @@ export default function ProformaQuotationWorkspace({
                 {cart.length}
               </span>
             </div>
+            {cart.length > 0 && (
+              <button
+                type="button"
+                onClick={handleGoToProducts}
+                className="text-xs font-semibold text-[#123F8A] hover:text-[#0f3473] transition inline-flex items-center gap-1 cursor-pointer active:scale-95"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{isFa ? 'افزودن محصول دیگر' : 'Add Product'}</span>
+              </button>
+            )}
           </div>
 
-          {/* Table Container */}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse" dir={isFa ? 'rtl' : 'ltr'}>
+          {/* Desktop Table View */}
+          <div className="hidden sm:block overflow-x-auto">
+            <table className={`w-full border-collapse ${isFa ? 'text-right' : 'text-left'}`} dir={isFa ? 'rtl' : 'ltr'}>
               <thead>
                 <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider h-11">
                   <th className="py-2.5 px-4 w-12 text-center">#</th>
-                  <th className="py-2.5 px-4 min-w-[180px]">{isFa ? 'محصول' : 'PRODUCT'}</th>
-                  <th className="py-2.5 px-4 min-w-[150px]">{isFa ? 'مشخصه کلیدی' : 'KEY SPECIFICATION'}</th>
-                  <th className="py-2.5 px-4 min-w-[130px]">{isFa ? 'تعداد' : 'QTY'}</th>
-                  <th className="py-2.5 px-4 min-w-[110px]">{isFa ? 'طول شاخه' : 'LENGTH'}</th>
-                  <th className="py-2.5 px-4 min-w-[110px]">{isFa ? 'متراژ کل' : 'TOTAL'}</th>
-                  <th className="py-2.5 px-4 w-16 text-center">{isFa ? 'جزئیات' : ''}</th>
+                  <th className={`py-2.5 px-4 min-w-[180px] ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'محصول' : 'PRODUCT'}</th>
+                  <th className={`py-2.5 px-4 min-w-[150px] ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'مشخصه کلیدی' : 'KEY SPECIFICATION'}</th>
+                  <th className={`py-2.5 px-4 min-w-[130px] ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'تعداد' : 'QTY'}</th>
+                  <th className={`py-2.5 px-4 min-w-[110px] ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'طول شاخه' : 'LENGTH'}</th>
+                  <th className={`py-2.5 px-4 min-w-[110px] ${isFa ? 'text-right' : 'text-left'}`}>{isFa ? 'متراژ کل' : 'TOTAL'}</th>
+                  <th className="py-2.5 px-4 w-28 text-center">{isFa ? 'عملیات' : 'ACTIONS'}</th>
                 </tr>
               </thead>
 
               <tbody className="divide-y divide-[#E2E8F0] text-xs">
-                {itemsCalculations.list.map((calc, idx) => {
+                {cart.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-14 px-4 text-center">
+                      <div className="max-w-md mx-auto space-y-4">
+                        <div className="w-12 h-12 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center justify-center text-slate-400 mx-auto shadow-2xs">
+                          <Package className="w-6 h-6 stroke-[1.5] text-slate-400" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <h3 className="text-sm sm:text-base font-bold text-[#0F172A]">
+                            {isFa ? 'هنوز محصولی به پیش‌فاکتور اضافه نشده است' : 'No products added to proforma yet'}
+                          </h3>
+                          <p className="text-xs text-[#64748B] leading-relaxed max-w-sm mx-auto">
+                            {isFa 
+                              ? 'برای شروع، یک محصول را انتخاب و به پیش‌فاکتور اضافه کنید.'
+                              : 'To begin, select a product from the catalog or configurator and add it to your proforma.'
+                            }
+                          </p>
+                        </div>
+                        <div className="pt-1">
+                          <button
+                            type="button"
+                            onClick={handleGoToProducts}
+                            className="h-10 px-5 rounded-xl bg-[#123F8A] hover:bg-[#0f3473] active:bg-[#0b2756] text-white text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-2xs active:scale-98"
+                            aria-label={isFa ? 'افزودن محصول به پیش‌فاکتور' : 'Add Product to Proforma'}
+                          >
+                            <Plus className="w-4 h-4" />
+                            <span>{isFa ? 'افزودن محصول به پیش‌فاکتور' : 'Add Product to Proforma'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  itemsCalculations.list.map((calc, idx) => {
                   const item = calc.item;
                   const isExpanded = expandedItemId === item.id;
 
@@ -575,7 +594,7 @@ export default function ProformaQuotationWorkspace({
                       >
                         {/* Index */}
                         <td className="py-3 px-4 font-mono text-[#64748B] text-center font-semibold">
-                          {String(idx + 1).padStart(2, '0')}
+                          <span dir="ltr" className="tech-val">{String(idx + 1).padStart(2, '0')}</span>
                         </td>
 
                         {/* Product Name */}
@@ -583,18 +602,18 @@ export default function ProformaQuotationWorkspace({
                           <div className="font-bold text-[#0F172A] text-sm leading-snug">
                             {isFa ? item.product.titleFa : item.product.titleEn}
                           </div>
-                          <div className="text-[11px] font-mono text-[#64748B] pt-0.5">
-                            {calc.configCode}
+                          <div className="text-[11px] font-mono text-[#64748B] pt-0.5" dir="ltr">
+                            <span className="tech-code">{calc.configCode}</span>
                           </div>
                         </td>
 
                         {/* Key Specification */}
                         <td className="py-3 px-4">
-                          <div className="font-semibold text-[#0F172A]">
-                            OD {item.specs.diameter} mm · PN {item.specs.pressureRating}
+                          <div className="font-semibold text-[#0F172A]" dir="ltr">
+                            <span className="tech-val">OD {item.specs.diameter} mm · PN {item.specs.pressureRating}</span>
                           </div>
-                          <div className="text-[11px] text-[#64748B] pt-0.5 font-mono">
-                            SDR {calc.sdrValue}
+                          <div className="text-[11px] text-[#64748B] pt-0.5 font-mono" dir="ltr">
+                            <span className="tech-val">SDR {calc.sdrValue}</span>
                           </div>
                         </td>
 
@@ -608,7 +627,7 @@ export default function ProformaQuotationWorkspace({
                             >
                               <Minus className="w-3 h-3" />
                             </button>
-                            <span className="px-2.5 font-bold font-mono text-xs text-[#0F172A]">
+                            <span className="px-2.5 font-bold font-mono text-xs text-[#0F172A]" dir="ltr">
                               {item.quantity}
                             </span>
                             <button
@@ -624,12 +643,12 @@ export default function ProformaQuotationWorkspace({
 
                         {/* Length */}
                         <td className="py-3 px-4 font-mono text-[#0F172A] font-medium">
-                          {calc.pipeLength} m
+                          <span dir="ltr" className="tech-val">{calc.pipeLength} m</span>
                         </td>
 
                         {/* Total Length */}
                         <td className="py-3 px-4 font-mono font-bold text-[#1E5EFF]">
-                          {calc.totalMeters} m
+                          <span dir="ltr" className="tech-val">{calc.totalMeters} m</span>
                         </td>
 
                         {/* Actions / Details Toggle */}
@@ -646,11 +665,22 @@ export default function ProformaQuotationWorkspace({
                               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
                             </button>
 
+                            {handleLoadIntoConfigurator && (
+                              <button
+                                type="button"
+                                onClick={() => handleLoadIntoConfigurator(item)}
+                                title={isFa ? 'ویرایش و کالیبراسیون در شبیه‌ساز مهندسی' : 'Edit in 3D Configurator'}
+                                className="p-1.5 rounded-lg border border-[#E2E8F0] hover:bg-sky-50 text-slate-500 hover:text-[#123F8A] transition cursor-pointer"
+                              >
+                                <Sliders className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+
                             <button
                               type="button"
                               onClick={() => handleRemoveItem(item.id)}
-                              title={isFa ? 'حذف' : 'Remove'}
-                              className="p-1.5 text-slate-300 hover:text-red-500 transition cursor-pointer"
+                              title={isFa ? 'حذف ردیف' : 'Remove'}
+                              className="p-1.5 rounded-lg border border-transparent hover:border-red-200 hover:bg-red-50 text-slate-400 hover:text-red-600 transition cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -669,10 +699,23 @@ export default function ProformaQuotationWorkspace({
                               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                               className="overflow-hidden"
                             >
-                              <div className="p-4 sm:px-8 space-y-2 text-xs">
-                                <div className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider flex items-center gap-2">
-                                  <ShieldCheck className="w-3.5 h-3.5 text-[#1E5EFF]" />
-                                  <span>{isFa ? 'مشخصات مهندسی ثبت‌شده در سیستم' : 'Engineering Specification'}</span>
+                              <div className="p-4 sm:px-8 space-y-3 text-xs">
+                                <div className="flex items-center justify-between">
+                                  <div className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider flex items-center gap-2">
+                                    <ShieldCheck className="w-3.5 h-3.5 text-[#1E5EFF]" />
+                                    <span>{isFa ? 'مشخصات مهندسی ثبت‌شده در سیستم' : 'Engineering Specification'}</span>
+                                  </div>
+
+                                  {handleLoadIntoConfigurator && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleLoadIntoConfigurator(item)}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-bold transition cursor-pointer"
+                                    >
+                                      <Sliders className="w-3 h-3" />
+                                      <span>{isFa ? 'ویرایش پارامترها در شبیه‌ساز' : 'Edit Parameters in 3D'}</span>
+                                    </button>
+                                  )}
                                 </div>
 
                                 <div className="grid grid-cols-2 sm:grid-cols-6 gap-4 text-xs pt-1">
@@ -718,9 +761,193 @@ export default function ProformaQuotationWorkspace({
                       )}
                     </React.Fragment>
                   );
-                })}
+                })
+              )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Card List View (< sm) */}
+          <div className="block sm:hidden divide-y divide-[#E2E8F0]">
+            {cart.length === 0 ? (
+              <div className="p-8 text-center space-y-4 bg-white">
+                <div className="w-12 h-12 bg-slate-50 border border-slate-200/80 rounded-2xl flex items-center justify-center text-slate-400 mx-auto shadow-2xs">
+                  <Package className="w-6 h-6 stroke-[1.5] text-slate-400" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-bold text-[#0F172A]">
+                    {isFa ? 'هنوز محصولی به پیش‌فاکتور اضافه نشده است' : 'No products added to proforma yet'}
+                  </h3>
+                  <p className="text-xs text-[#64748B] leading-relaxed max-w-xs mx-auto">
+                    {isFa 
+                      ? 'برای شروع، یک محصول را انتخاب و به پیش‌فاکتور اضافه کنید.'
+                      : 'To begin, select a product from the catalog or configurator and add it to your proforma.'
+                    }
+                  </p>
+                </div>
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={handleGoToProducts}
+                    className="h-10 px-5 rounded-xl bg-[#123F8A] hover:bg-[#0f3473] active:bg-[#0b2756] text-white text-xs font-bold transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-2xs active:scale-98"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>{isFa ? 'افزودن محصول به پیش‌فاکتور' : 'Add Product to Proforma'}</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              itemsCalculations.list.map((calc, idx) => {
+              const item = calc.item;
+              const isExpanded = expandedItemId === item.id;
+
+              return (
+                <div key={item.id} className="p-3.5 space-y-3 bg-white">
+                  {/* Top Bar: Index + Title + Actions */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-5 h-5 rounded-md bg-slate-100 text-[#64748B] font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#0F172A] text-xs truncate">
+                          {isFa ? item.product.titleFa : item.product.titleEn}
+                        </div>
+                        <div className="text-[10px] font-mono text-[#64748B]">
+                          {calc.configCode}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      {handleLoadIntoConfigurator && (
+                        <button
+                          type="button"
+                          onClick={() => handleLoadIntoConfigurator(item)}
+                          title={isFa ? 'ویرایش و کالیبراسیون در شبیه‌ساز مهندسی' : 'Edit in 3D Configurator'}
+                          className="p-1.5 rounded-lg border border-[#E2E8F0] hover:bg-sky-50 text-slate-500 hover:text-[#123F8A] transition cursor-pointer"
+                        >
+                          <Sliders className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem(item.id)}
+                        title={isFa ? 'حذف ردیف' : 'Remove'}
+                        className="p-1.5 rounded-lg border border-transparent hover:border-red-200 hover:bg-red-50 text-slate-400 hover:text-red-600 transition cursor-pointer shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Specs Pill Row */}
+                  <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-medium">
+                    <span className="px-2 py-0.5 rounded-md bg-blue-50 text-[#123F8A] font-bold">
+                      OD {item.specs.diameter} mm
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold">
+                      PN {item.specs.pressureRating}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono">
+                      SDR {calc.sdrValue}
+                    </span>
+                  </div>
+
+                  {/* Quantity & Length Control Strip */}
+                  <div className="flex items-center justify-between gap-2 bg-[#F8FAFC] p-2 rounded-xl border border-[#E2E8F0] text-xs">
+                    {/* Stepper */}
+                    <div className="inline-flex items-center border border-[#E2E8F0] rounded-lg bg-white overflow-hidden shadow-2xs">
+                      <button
+                        type="button"
+                        onClick={() => handleQuantityChange(item.id, Math.max(1, item.quantity - 1))}
+                        className="p-1.5 hover:bg-slate-100 text-[#64748B] transition cursor-pointer"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="px-2 font-bold font-mono text-xs text-[#0F172A]">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                        className="p-1.5 hover:bg-slate-100 text-[#64748B] transition cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    {/* Branch Length */}
+                    <div className="text-[11px] text-[#64748B]">
+                      <span>{calc.pipeLength}m / {isFa ? 'شاخه' : 'pipe'}</span>
+                    </div>
+
+                    {/* Total Length */}
+                    <div className="text-right">
+                      <span className="font-mono font-black text-[#1E5EFF] text-xs">{calc.totalMeters} m</span>
+                    </div>
+                  </div>
+
+                  {/* Toggle Technical Specs */}
+                  <button
+                    type="button"
+                    onClick={() => toggleExpand(item.id)}
+                    className="w-full py-1.5 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 text-[#64748B] text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
+                  >
+                    <span>{isFa ? 'مشخصات فنی ثبت‌شده' : 'Engineering Specifications'}</span>
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                  </button>
+
+                  {/* Mobile Expandable Specs */}
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.18 }}
+                      className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] space-y-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider">
+                          {isFa ? 'کالیبراسیون و استانداردها' : 'Calibration & Standards'}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {handleLoadIntoConfigurator && (
+                            <button
+                              type="button"
+                              onClick={() => handleLoadIntoConfigurator(item)}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 text-sky-800 text-[10px] font-bold border border-sky-200 cursor-pointer"
+                            >
+                              <Sliders className="w-3 h-3" />
+                              <span>{isFa ? 'ویرایش پارامترها' : 'Edit'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                        <div>
+                          <span className="text-[#64748B] block text-[10px]">{isFa ? 'متریال:' : 'Material:'}</span>
+                          <span className="font-bold text-[#0F172A]">{getMatDisplayName(item.specs.material)}</span>
+                        </div>
+                        <div>
+                          <span className="text-[#64748B] block text-[10px]">{isFa ? 'ضخامت دیواره:' : 'Wall:'}</span>
+                          <span className="font-bold text-[#0F172A]">{item.specs.thickness} mm</span>
+                        </div>
+                        <div>
+                          <span className="text-[#64748B] block text-[10px]">{isFa ? 'ضریب ایمنی:' : 'Safety Factor:'}</span>
+                          <span className="font-bold text-[#0F172A]">1.65</span>
+                        </div>
+                        <div>
+                          <span className="text-[#64748B] block text-[10px]">{isFa ? 'استاندارد:' : 'Standard:'}</span>
+                          <span className="font-bold text-[#0F172A] text-[10px]">{getMatStandard(item.specs.material)}</span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
+              );
+            }))}
           </div>
 
           {/* Table Footer Navigation */}
@@ -762,10 +989,17 @@ export default function ProformaQuotationWorkspace({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100 shrink-0">
-            <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>{isFa ? 'تمامی پیکربندی‌های انتخابی دارای تاییدیه مهندسی می‌باشند' : 'All selected configurations are engineering approved'}</span>
-          </div>
+          {cart.length > 0 ? (
+            <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-100 shrink-0">
+              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>{isFa ? 'تمامی پیکربندی‌های انتخابی دارای تاییدیه مهندسی می‌باشند' : 'All selected configurations are engineering approved'}</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200/80 shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
+              <span>{isFa ? 'هنوز پیکربندی‌ای برای بررسی وجود ندارد' : 'No configurations to review yet'}</span>
+            </div>
+          )}
         </div>
 
         {/* ==================================================================== */}
@@ -867,13 +1101,14 @@ export default function ProformaQuotationWorkspace({
                 <input
                   type="email"
                   required
+                  dir="ltr"
                   value={customerInfo.email || ''}
                   onChange={(e) => {
                     setCustomerInfo({ ...customerInfo, email: e.target.value });
                     validateCartField('email', e.target.value);
                   }}
                   placeholder="name@company.com"
-                  className="w-full h-11 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 text-xs outline-none focus:border-[#1E5EFF] focus:ring-2 focus:ring-[#1E5EFF]/10 font-mono transition-all"
+                  className="w-full h-11 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3.5 text-xs outline-none focus:border-[#1E5EFF] focus:ring-2 focus:ring-[#1E5EFF]/10 font-mono text-left transition-all"
                 />
               </div>
 
@@ -938,8 +1173,8 @@ export default function ProformaQuotationWorkspace({
 
                 <button
                   type="submit"
-                  disabled={isSubmittingCart}
-                  className="px-6 h-12 rounded-xl bg-[#123F8A] hover:bg-[#0f3473] active:bg-[#0b2756] text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 shrink-0"
+                  disabled={isSubmittingCart || cart.length === 0}
+                  className="px-6 h-12 rounded-xl bg-[#123F8A] hover:bg-[#0f3473] active:bg-[#0b2756] text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                 >
                   {isSubmittingCart ? (
                     <>

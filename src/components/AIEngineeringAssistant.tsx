@@ -661,7 +661,7 @@ export default function AIEngineeringAssistant({
                   ))}
 
                   <EngineeringSourceRef 
-                    source={isFa ? 'بر اساس فرضيات طراحی هیدرواستاتیک درازمدت ISO 4427 و DIN 8074' : 'According to ISO 4427 long-term hydrostatic design assumptions.'} 
+                    source={isFa ? 'بر اساس فرضیات طراحی هیدرواستاتیک درازمدت ISO 4427 و DIN 8074' : 'According to ISO 4427 long-term hydrostatic design assumptions.'} 
                     lang={isFa ? 'fa' : 'en'} 
                   />
 

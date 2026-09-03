@@ -440,6 +440,7 @@ export default function EngineeringPlatformHub({
                 externalViewMode={cadViewMode}
                 isCinematicScanning={isCinematicScanning}
                 scanProgress={scanProgress}
+                onFullscreenChange={setIsFullscreen}
               />
             </div>
 
@@ -480,7 +481,9 @@ export default function EngineeringPlatformHub({
               <button
                 type="button"
                 onClick={() => handleTogglePanel('panel-1')}
-                className={`w-full py-4 px-5 flex items-center justify-between text-left transition cursor-pointer ${
+                className={`w-full py-4 px-5 flex items-center justify-between transition cursor-pointer ${
+                  isFa ? 'text-right' : 'text-left'
+                } ${
                   expandedPanel === 'panel-1' ? 'bg-[#123F8A]/5 border-b border-slate-200' : 'bg-slate-50/80 hover:bg-slate-100/80'
                 }`}
               >
@@ -547,7 +550,9 @@ export default function EngineeringPlatformHub({
               <button
                 type="button"
                 onClick={() => handleTogglePanel('panel-2')}
-                className={`w-full py-4 px-5 flex items-center justify-between text-left transition cursor-pointer ${
+                className={`w-full py-4 px-5 flex items-center justify-between transition cursor-pointer ${
+                  isFa ? 'text-right' : 'text-left'
+                } ${
                   expandedPanel === 'panel-2' ? 'bg-[#123F8A]/5 border-b border-slate-200' : 'bg-slate-50/80 hover:bg-slate-100/80'
                 }`}
               >
@@ -617,7 +622,9 @@ export default function EngineeringPlatformHub({
               <button
                 type="button"
                 onClick={() => handleTogglePanel('panel-3')}
-                className={`w-full py-4 px-5 flex items-center justify-between text-left transition cursor-pointer ${
+                className={`w-full py-4 px-5 flex items-center justify-between transition cursor-pointer ${
+                  isFa ? 'text-right' : 'text-left'
+                } ${
                   expandedPanel === 'panel-3' ? 'bg-[#123F8A]/5 border-b border-slate-200' : 'bg-slate-50/80 hover:bg-slate-100/80'
                 }`}
               >
@@ -687,7 +694,9 @@ export default function EngineeringPlatformHub({
               <button
                 type="button"
                 onClick={() => handleTogglePanel('panel-4')}
-                className={`w-full py-4 px-5 flex items-center justify-between text-left transition cursor-pointer ${
+                className={`w-full py-4 px-5 flex items-center justify-between transition cursor-pointer ${
+                  isFa ? 'text-right' : 'text-left'
+                } ${
                   expandedPanel === 'panel-4' ? 'bg-[#123F8A]/5 border-b border-slate-200' : 'bg-slate-50/80 hover:bg-slate-100/80'
                 }`}
               >
@@ -747,7 +756,9 @@ export default function EngineeringPlatformHub({
               <button
                 type="button"
                 onClick={() => handleTogglePanel('panel-5')}
-                className={`w-full py-4 px-5 flex items-center justify-between text-left transition cursor-pointer ${
+                className={`w-full py-4 px-5 flex items-center justify-between transition cursor-pointer ${
+                  isFa ? 'text-right' : 'text-left'
+                } ${
                   expandedPanel === 'panel-5' ? 'bg-[#123F8A]/5 border-b border-slate-200' : 'bg-slate-50/80 hover:bg-slate-100/80'
                 }`}
               >

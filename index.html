@@ -1,16 +1,30 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Caspian Sanat Zal</title>
+    <title>کاسپین صنعت زال | Caspian Sanat Zal</title>
     <meta name="description" content="Premium Bilingual B2B Industrial Piping System & Interactive 3D Configuration Platform for Caspian Sanat Zal" />
-    <meta property="og:title" content="Caspian Sanat Zal" />
+    <meta property="og:title" content="کاسپین صنعت زال | Caspian Sanat Zal" />
     <meta property="og:description" content="Premium Bilingual B2B Industrial Piping System & Interactive 3D Configuration Platform for Caspian Sanat Zal" />
-    <!-- Fonts for high-end B2B Industrial Aesthetic -->
+    <!-- Immediate synchronous language resolution before render to eliminate any FOUC or layout shift -->
+    <script>
+      (function() {
+        try {
+          var saved = localStorage.getItem('caspy-zal-lang');
+          var lang = (saved === 'en' || saved === 'fa') ? saved : 'fa';
+          document.documentElement.lang = lang;
+          document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+          if (document.body) {
+            document.body.className += lang === 'fa' ? ' lang-fa' : ' lang-en';
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <!-- Bilingual Typography System: Vazirmatn (Persian) + Inter (English) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Vazirmatn:wght@100..900&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Vazirmatn:wght@100..900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
       /* Smooth custom rendering with balanced weights */
       body {

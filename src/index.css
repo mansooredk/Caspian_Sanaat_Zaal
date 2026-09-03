@@ -1,9 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Vazirmatn:wght@100;200;300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Vazirmatn:wght@100..900&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", "Vazirmatn", system-ui, sans-serif;
-  --font-technical: "Space Grotesk", "Vazirmatn", sans-serif;
+  --font-sans: "Inter", "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-persian: "Vazirmatn", "Inter", system-ui, -apple-system, sans-serif;
+  --font-english: "Inter", system-ui, -apple-system, sans-serif;
+  --font-technical: "Inter", "Vazirmatn", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   
   --color-ind-blue-50: #f0f7ff;
   --color-ind-blue-100: #e0effe;
@@ -133,7 +136,7 @@
   direction: ltr !important;
   text-align: left;
   unicode-bidi: isolate;
-  font-family: "JetBrains Mono", "Space Grotesk", monospace, sans-serif;
+  font-family: "JetBrains Mono", "Inter", monospace, sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   display: inline-block;
@@ -342,25 +345,58 @@ body {
 
 /* Set dynamic font rendering with proper font-family overrides for English and Persian */
 .lang-en,
-.lang-en *:not(.font-mono):not([class*="font-mono"]) {
-  font-family: "Inter", system-ui, sans-serif !important;
+.lang-en *:not(.font-mono):not([class*="font-mono"]):not(code):not(pre):not(kbd) {
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   letter-spacing: -0.011em;
 }
 
 .lang-fa, 
-.lang-fa *:not(.font-mono):not([class*="font-mono"]) {
-  font-family: "Vazirmatn", system-ui, sans-serif !important;
-  letter-spacing: normal !important;
+.lang-fa *:not(.font-mono):not([class*="font-mono"]):not(code):not(pre):not(kbd) {
+  font-family: "Inter", "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  letter-spacing: normal;
+}
+
+/* Explicit language typography classes */
+:lang(fa),
+[lang="fa"],
+.font-vazir,
+.font-fa {
+  font-family: "Inter", "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+:lang(en),
+[lang="en"],
+.font-inter,
+.font-en {
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 
 .title-tech {
-  font-family: "Space Grotesk", "Vazirmatn", sans-serif;
+  font-family: "Inter", "Vazirmatn", sans-serif;
 }
 
 /* Ensure that title-tech respects Inter for English */
 .lang-en .title-tech,
 .lang-en [class*="title-tech"] {
   font-family: "Inter", system-ui, sans-serif !important;
+}
+
+/* Form controls & inputs language-aware font inheritance */
+input,
+select,
+textarea,
+button {
+  font-family: "Inter", "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+input::placeholder,
+textarea::placeholder {
+  font-family: "Inter", "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Tables typography consistency */
+table, th, td {
+  font-family: "Inter", "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 /* Correct line-height issues with English fonts */
@@ -370,25 +406,15 @@ body {
 
 .lang-en h1, .lang-en h2, .lang-en h3, .lang-en h4, .lang-en h5, .lang-en h6 {
   line-height: 1.25;
-  font-weight: 600 !important; /* Inter SemiBold for headings */
 }
 
-.lang-en button, .lang-en .btn {
-  font-weight: 500 !important; /* Inter Medium for buttons */
-}
-
-/* Correct line-height issues with Persian fonts and ensure beautiful weights */
+/* Correct line-height issues with Persian fonts */
 .lang-fa p, .lang-fa span, .lang-fa div, .lang-fa label, .lang-fa li, .lang-fa a, .lang-fa td, .lang-fa input, .lang-fa textarea, .lang-fa select {
   line-height: 1.625;
 }
 
 .lang-fa h1, .lang-fa h2, .lang-fa h3, .lang-fa h4, .lang-fa h5, .lang-fa h6 {
   line-height: 1.4;
-  font-weight: 600 !important; /* Vazirmatn SemiBold for headings as requested */
-}
-
-.lang-fa button, .lang-fa .btn {
-  font-weight: 500 !important; /* Vazirmatn Medium for buttons as requested */
 }
 
 /* Custom scrollbar matching sleek industrial steel theme */
@@ -407,11 +433,11 @@ body {
   background: #94a3b8;
 }
 
-/* Phase 1 Animations: Enterprise Motion Language */
+/* Phase 1 & 25 Animations: Enterprise Motion Language */
 @keyframes fadeInSlideUp {
   0% {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   100% {
     opacity: 1;
@@ -430,6 +456,236 @@ body {
 
 .animate-pulse-glow {
   animation: pulseGlow 3s var(--ease-engineering) infinite;
+}
+
+/* Global Persian Typography & Direction Support */
+html[dir="rtl"] {
+  font-family: "Inter", "Vazirmatn", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0;
+  text-align: right;
+}
+
+html[dir="ltr"] {
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  text-align: left;
+}
+
+/* Persian Prose text alignment defaults */
+.lang-fa p:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]),
+.lang-fa h1:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]),
+.lang-fa h2:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]),
+.lang-fa h3:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]),
+.lang-fa h4:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]),
+.lang-fa h5:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]),
+.lang-fa h6:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]),
+.lang-fa label:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]),
+.lang-fa ul:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]),
+.lang-fa ol:not([class*="text-center"]):not([class*="text-left"]):not([dir="ltr"]) {
+  text-align: right;
+}
+
+/* English Prose text alignment defaults */
+.lang-en p:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]),
+.lang-en h1:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]),
+.lang-en h2:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]),
+.lang-en h3:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]),
+.lang-en h4:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]),
+.lang-en h5:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]),
+.lang-en h6:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]),
+.lang-en label:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]),
+.lang-en ul:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]),
+.lang-en ol:not([class*="text-center"]):not([class*="text-right"]):not([dir="rtl"]) {
+  text-align: left;
+}
+
+/* Mixed LTR/RTL Technical Notation & Directional Isolation */
+.tech-ltr,
+.tech-val,
+.tech-value,
+.tech-code,
+.tech-sku,
+.tech-id,
+.tech-model,
+.tech-standard,
+.tech-dimension,
+.tech-dim,
+.tech-formula,
+.tech-phone,
+.tech-tel,
+.tech-email,
+.tech-url,
+.tech-date,
+.tech-price,
+.tech-currency,
+bdi,
+.bdi-isolate {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+
+/* Tabular numbers and monospaced alignment for technical codes and dimensions */
+.tech-value,
+.tech-val,
+.tech-code,
+.tech-sku,
+.tech-id,
+.tech-standard,
+.tech-dimension,
+.tech-dim,
+.tech-formula,
+.tech-phone,
+.tech-tel,
+.tech-date {
+  font-family: "JetBrains Mono", "Inter", monospace, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Formulas: strict LTR mathematical notation without bidi corruption */
+.tech-formula {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+  display: inline-block;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+
+/* Phone numbers: preserve prefix and digits strictly LTR */
+.tech-phone,
+.tech-tel {
+  direction: ltr !important;
+  text-align: left !important;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+}
+
+/* Email and URLs: LTR and left-aligned */
+.tech-email,
+.tech-url {
+  direction: ltr !important;
+  text-align: left !important;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  word-break: break-all;
+}
+
+/* Technical inputs: always LTR */
+input[type="tel"],
+input[type="email"],
+input[type="url"],
+input[type="number"],
+.input-tech,
+.input-ltr {
+  direction: ltr !important;
+  text-align: left !important;
+}
+
+/* Input placeholder localization */
+.lang-fa input:not([type="tel"]):not([type="email"]):not([type="url"]):not(.input-tech):not(.input-ltr)::placeholder,
+.lang-fa textarea::placeholder {
+  direction: rtl;
+  text-align: right;
+}
+
+.lang-en input::placeholder,
+.lang-en textarea::placeholder {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Form controls localization */
+.lang-fa input:not([type="tel"]):not([type="email"]):not([type="url"]):not(.input-tech):not(.input-ltr),
+.lang-fa textarea {
+  direction: rtl;
+}
+
+.lang-en input,
+.lang-en textarea {
+  direction: ltr;
+}
+
+/* Units attached to numbers without broken wrapping */
+.tech-unit-group {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.tech-unit {
+  direction: ltr !important;
+  unicode-bidi: isolate;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.9em;
+  margin-inline-start: 0.25em;
+  white-space: nowrap;
+}
+
+/* Table content-aware alignment */
+.lang-fa table th,
+.lang-fa table td {
+  text-align: start;
+}
+
+.lang-en table th,
+.lang-en table td {
+  text-align: start;
+}
+
+/* Accessibility: Screen Reader Only Utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Keyboard Scroll Margin for Sticky Headers / Sticky Bars */
+[tabindex],
+button,
+input,
+select,
+textarea,
+a {
+  scroll-margin-top: 5rem;
+  scroll-margin-bottom: 5rem;
+}
+
+/* Micro-Interaction & Transition Helper Classes */
+.transition-micro {
+  transition: all var(--duration-fast) var(--ease-engineering);
+}
+
+.transition-ui {
+  transition: all var(--duration-normal) var(--ease-engineering);
+}
+
+.transition-panel {
+  transition: all var(--duration-complex) var(--ease-engineering);
+}
+
+/* Tactile Button Press Feedback */
+.btn-press-tactile {
+  transition: transform 100ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out, border-color 150ms ease-out;
+}
+.btn-press-tactile:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* High-Precision Interactive Card Hover */
+.card-hover-refine {
+  transition: border-color var(--duration-fast) ease-out, box-shadow var(--duration-fast) ease-out, background-color var(--duration-fast) ease-out;
+}
+.card-hover-refine:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 14px -2px rgba(15, 23, 42, 0.06);
 }
 
 /* Global Focus-Visible Styling for High-Contrast Keyboard Accessibility */

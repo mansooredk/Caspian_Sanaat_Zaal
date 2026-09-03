@@ -1,4 +1,4 @@
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -11,7 +11,46 @@ const app = express();
 const isProd = process.env.NODE_ENV === 'production';
 const PORT = 3000;
 
-app.use(express.json());
+// Security Middleware: Set defensive HTTP response headers
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  // Avoid leaking server tech stack
+  res.removeHeader('X-Powered-By');
+  next();
+});
+
+// JSON body parser with defensive payload ceiling
+app.use(express.json({ limit: '5mb' }));
+
+// Health check endpoint
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({ status: 'ok' });
+});
+
+/**
+ * Defensive utility to escape HTML characters from untrusted user input
+ * before rendering in email templates or notifications.
+ */
+const escapeHtml = (input: unknown): string => {
+  if (input === null || input === undefined) return '';
+  const str = String(input);
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+};
+
+/**
+ * Truncate long strings defensively to avoid memory/storage abuse
+ */
+const sanitizeString = (input: unknown, maxLen = 1000): string => {
+  if (!input || typeof input !== 'string') return '';
+  return input.trim().slice(0, maxLen);
+};
 
 // In-memory or simple JSON file storage for B2B requests
 const DB_FILE = path.resolve('./quotes_db.json');
@@ -240,16 +279,30 @@ app.post('/api/quote', async (req: Request, res: Response) => {
   // Assign a professional Pro-Forma Invoice Number
   const invoiceId = 'CSZ-' + Math.floor(100000 + Math.random() * 900000);
   
+  const rawCustomerInfo = quote?.customerInfo || req.body.customerInfo || {};
+  const sanitizedCustomerInfo = {
+    name: sanitizeString(rawCustomerInfo.name, 120),
+    company: sanitizeString(rawCustomerInfo.company, 150),
+    country: sanitizeString(rawCustomerInfo.country, 80),
+    city: sanitizeString(rawCustomerInfo.city, 80),
+    phone: sanitizeString(rawCustomerInfo.phone, 50),
+    email: sanitizeString(rawCustomerInfo.email, 120)
+  };
+
   const completeQuote = {
     id: invoiceId,
-    customerInfo: quote?.customerInfo || req.body.customerInfo || {},
+    customerInfo: sanitizedCustomerInfo,
     config: quote?.config || null,
     pricing: quote?.pricing || null,
     cart: cart || null,
-    projectApplicationType,
-    projectTechRequirements,
-    projectNotes,
-    uploadedFile,
+    projectApplicationType: sanitizeString(projectApplicationType, 100),
+    projectTechRequirements: sanitizeString(projectTechRequirements, 500),
+    projectNotes: sanitizeString(projectNotes, 1000),
+    uploadedFile: uploadedFile ? {
+      name: sanitizeString(uploadedFile.name, 255),
+      size: typeof uploadedFile.size === 'number' ? uploadedFile.size : 0,
+      type: sanitizeString(uploadedFile.type, 100)
+    } : null,
     createdAt: new Date().toISOString(),
     status: 'pending'
   };
@@ -286,9 +339,9 @@ app.post('/api/quote', async (req: Request, res: Response) => {
             </tr>
             ${completeQuote.cart.map((item: any) => `
               <tr>
-                <td><strong>${item.product?.titleEn || item.product?.id}</strong><br/><small>${item.product?.titleFa || ''}</small></td>
-                <td>Material: ${item.specs?.material?.toUpperCase()}, OD: ${item.specs?.diameter}mm, Wall: ${item.specs?.thickness}mm, PN: ${item.specs?.pressureRating} Bar, Length: ${item.specs?.length}m, Coating: ${item.specs?.coating}</td>
-                <td align="center"><strong>${item.quantity}</strong></td>
+                <td><strong>${escapeHtml(item.product?.titleEn || item.product?.id)}</strong><br/><small>${escapeHtml(item.product?.titleFa || '')}</small></td>
+                <td>Material: ${escapeHtml(item.specs?.material?.toUpperCase())}, OD: ${escapeHtml(item.specs?.diameter)}mm, Wall: ${escapeHtml(item.specs?.thickness)}mm, PN: ${escapeHtml(item.specs?.pressureRating)} Bar, Length: ${escapeHtml(item.specs?.length)}m, Coating: ${escapeHtml(item.specs?.coating)}</td>
+                <td align="center"><strong>${escapeHtml(item.quantity)}</strong></td>
               </tr>
             `).join('')}
           </table>
@@ -297,42 +350,42 @@ app.post('/api/quote', async (req: Request, res: Response) => {
         itemsHtml = `
           <h3>Technical Specifications:</h3>
           <ul>
-            <li><strong>Category:</strong> ${completeQuote.config.category}</li>
-            <li><strong>Type:</strong> ${completeQuote.config.pipeType}</li>
-            <li><strong>Outer Diameter:</strong> ${completeQuote.config.diameter} mm</li>
-            <li><strong>Wall Thickness:</strong> ${completeQuote.config.thickness} mm</li>
-            <li><strong>Length:</strong> ${completeQuote.config.length} m / joint</li>
-            <li><strong>Material:</strong> ${completeQuote.config.material}</li>
-            <li><strong>Max Pressure:</strong> ${completeQuote.config.pressureRating} bar</li>
-            <li><strong>Coating:</strong> ${completeQuote.config.coating}</li>
-            <li><strong>Quantity:</strong> ${completeQuote.config.quantity} items</li>
+            <li><strong>Category:</strong> ${escapeHtml(completeQuote.config.category)}</li>
+            <li><strong>Type:</strong> ${escapeHtml(completeQuote.config.pipeType)}</li>
+            <li><strong>Outer Diameter:</strong> ${escapeHtml(completeQuote.config.diameter)} mm</li>
+            <li><strong>Wall Thickness:</strong> ${escapeHtml(completeQuote.config.thickness)} mm</li>
+            <li><strong>Length:</strong> ${escapeHtml(completeQuote.config.length)} m / joint</li>
+            <li><strong>Material:</strong> ${escapeHtml(completeQuote.config.material)}</li>
+            <li><strong>Max Pressure:</strong> ${escapeHtml(completeQuote.config.pressureRating)} bar</li>
+            <li><strong>Coating:</strong> ${escapeHtml(completeQuote.config.coating)}</li>
+            <li><strong>Quantity:</strong> ${escapeHtml(completeQuote.config.quantity)} items</li>
           </ul>
         `;
       }
 
-      const fileHtml = uploadedFile ? `
-        <p><strong>Attached Project Document:</strong> ${uploadedFile.name} (${(uploadedFile.size / 1024).toFixed(1)} KB)</p>
+      const fileHtml = completeQuote.uploadedFile ? `
+        <p><strong>Attached Project Document:</strong> ${escapeHtml(completeQuote.uploadedFile.name)} (${(completeQuote.uploadedFile.size / 1024).toFixed(1)} KB)</p>
       ` : '';
 
       const adminMailHtml = `
         <div style="font-family: sans-serif; max-width: 600px; color: #333; line-height: 1.6;">
           <h2 style="color: #0f395c; border-bottom: 2px solid #ea580c; padding-bottom: 8px;">New Caspian Sanat Zal Industrial B2B Quotation Request</h2>
-          <p><strong>Quotation Reference ID:</strong> <span style="font-size: 16px; color: #ea580c; font-weight: bold;">${invoiceId}</span></p>
+          <p><strong>Quotation Reference ID:</strong> <span style="font-size: 16px; color: #ea580c; font-weight: bold;">${escapeHtml(invoiceId)}</span></p>
           
           <h3>Customer Contact Details:</h3>
           <p>
-            <strong>Contact Representative:</strong> ${completeQuote.customerInfo.name || 'N/A'}<br/>
-            <strong>Corporate entity:</strong> ${completeQuote.customerInfo.company || 'N/A'}<br/>
-            <strong>Country / Location:</strong> ${completeQuote.customerInfo.country || 'N/A'}, ${completeQuote.customerInfo.city || 'N/A'}<br/>
-            <strong>Direct Phone:</strong> ${completeQuote.customerInfo.phone || 'N/A'}<br/>
-            <strong>Direct Email:</strong> ${completeQuote.customerInfo.email || 'N/A'}
+            <strong>Contact Representative:</strong> ${escapeHtml(completeQuote.customerInfo.name || 'N/A')}<br/>
+            <strong>Corporate entity:</strong> ${escapeHtml(completeQuote.customerInfo.company || 'N/A')}<br/>
+            <strong>Country / Location:</strong> ${escapeHtml(completeQuote.customerInfo.country || 'N/A')}, ${escapeHtml(completeQuote.customerInfo.city || 'N/A')}<br/>
+            <strong>Direct Phone:</strong> ${escapeHtml(completeQuote.customerInfo.phone || 'N/A')}<br/>
+            <strong>Direct Email:</strong> ${escapeHtml(completeQuote.customerInfo.email || 'N/A')}
           </p>
           
           <div style="background-color: #f8fafc; border-left: 4px solid #0f395c; padding: 12px; margin: 15px 0;">
             <h4 style="margin: 0 0 5px 0; color: #0f395c;">Project Information:</h4>
-            <strong>Application type:</strong> ${projectApplicationType || 'Not specified'}<br/>
-            <strong>Technical requirements:</strong> ${projectTechRequirements || 'None specified'}<br/>
-            <strong>Additional Notes:</strong> ${projectNotes || 'None'}
+            <strong>Application type:</strong> ${escapeHtml(completeQuote.projectApplicationType || 'Not specified')}<br/>
+            <strong>Technical requirements:</strong> ${escapeHtml(completeQuote.projectTechRequirements || 'None specified')}<br/>
+            <strong>Additional Notes:</strong> ${escapeHtml(completeQuote.projectNotes || 'None')}
           </div>
           
           ${fileHtml}
@@ -372,11 +425,15 @@ app.post('/api/consultation', async (req: Request, res: Response) => {
     return res.status(400).json({ error: 'Name and phone coordinates are required.' });
   }
 
+  const sanitizedName = sanitizeString(name, 120);
+  const sanitizedPhone = sanitizeString(phone, 50);
+  const sanitizedMessage = sanitizeString(message, 1000);
+
   const consultationId = 'CSZ-CNS-' + Math.floor(100000 + Math.random() * 900000);
   
   const completeConsultation = {
     id: consultationId,
-    customerInfo: { name, phone, projectInfo: message },
+    customerInfo: { name: sanitizedName, phone: sanitizedPhone, projectInfo: sanitizedMessage },
     createdAt: new Date().toISOString(),
     status: 'pending'
   };
@@ -404,17 +461,17 @@ app.post('/api/consultation', async (req: Request, res: Response) => {
       const adminMailHtml = `
         <div style="font-family: sans-serif; max-width: 600px; color: #333; line-height: 1.6;">
           <h2 style="color: #ea580c; border-bottom: 2px solid #0f395c; padding-bottom: 8px;">New Caspian Technical Consultation Request (Flow 2)</h2>
-          <p><strong>Consultation Reference ID:</strong> <span style="font-size: 16px; color: #0f395c; font-weight: bold;">${consultationId}</span></p>
+          <p><strong>Consultation Reference ID:</strong> <span style="font-size: 16px; color: #0f395c; font-weight: bold;">${escapeHtml(consultationId)}</span></p>
           
           <h3>Client Contact Details:</h3>
           <p>
-            <strong>Client Name:</strong> ${name}<br/>
-            <strong>Direct Phone:</strong> ${phone}
+            <strong>Client Name:</strong> ${escapeHtml(sanitizedName)}<br/>
+            <strong>Direct Phone:</strong> ${escapeHtml(sanitizedPhone)}
           </p>
           
           <div style="background-color: #fcf8f2; border-left: 4px solid #ea580c; padding: 12px; margin: 15px 0;">
             <h4 style="margin: 0 0 5px 0; color: #ea580c;">Inquiry Message:</h4>
-            <p style="margin: 0; white-space: pre-wrap;">${message || 'No specific description provided. Requesting immediate callback support.'}</p>
+            <p style="margin: 0; white-space: pre-wrap;">${escapeHtml(sanitizedMessage || 'No specific description provided. Requesting immediate callback support.')}</p>
           </div>
           
           <hr style="border: 0; border-top: 1px solid #ddd; margin: 25px 0;" />
@@ -425,7 +482,7 @@ app.post('/api/consultation', async (req: Request, res: Response) => {
       await transporter.sendMail({
         from: `"Caspian Consultation" <${SMTP_USER}>`,
         to: process.env.ADMIN_EMAIL || SMTP_USER,
-        subject: `[CONSULTATION REQUEST] ${consultationId} - ${name}`,
+        subject: `[CONSULTATION REQUEST] ${consultationId} - ${sanitizedName}`,
         html: adminMailHtml
       });
 
@@ -443,38 +500,30 @@ app.post('/api/consultation', async (req: Request, res: Response) => {
   });
 });
 
-// Serve frontend assets
-if (isProd) {
-  const distPath = path.resolve(__dirname, 'dist');
-  app.use(express.static(distPath));
-  
-  app.get('*', (req: Request, res: Response) => {
-    res.sendFile(path.join(distPath, 'index.html'));
-  });
-} else {
-  // Setup Vite development middleware directly
-  import('vite').then((vite) => {
-    vite.createServer({
+async function startServer() {
+  // Vite middleware for development or static serving for production
+  if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
+    const viteServer = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa'
-    }).then((viteServer) => {
-      app.use(viteServer.middlewares);
-      
-      app.use('*', async (req: Request, res: Response, next) => {
-        try {
-          const url = req.originalUrl;
-          const indexHtml = fs.readFileSync(path.resolve('./index.html'), 'utf-8');
-          const html = await viteServer.transformIndexHtml(url, indexHtml);
-          res.status(200).set({ 'Content-Type': 'text/html' }).end(html);
-        } catch (e) {
-          viteServer.ssrFixStacktrace(e as Error);
-          next(e);
-        }
-      });
+      appType: 'spa',
     });
+    app.use(viteServer.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    
+    app.get('*', (_req: Request, res: Response) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Caspian Sanat Zal B2B engine listening live on port ${PORT}`);
   });
 }
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Caspian Sanat Zal B2B engine listening live on port ${PORT}`);
+startServer().catch((err) => {
+  console.error('Server failed to start:', err);
+  process.exit(1);
 });

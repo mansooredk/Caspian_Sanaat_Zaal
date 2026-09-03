@@ -46,6 +46,7 @@ export interface PipeSimulatorProps {
   hideEquationsBar?: boolean;
   showAnnotationsDefault?: boolean;
   onViewModeChange?: (mode: '3d' | 'cross-section' | 'internal' | 'stress' | 'flow') => void;
+  onFullscreenChange?: (isFullscreen: boolean) => void;
 }
 
 export default function PipeSimulator({
@@ -59,14 +60,14 @@ export default function PipeSimulator({
   hideGaugesBar = false,
   hideEquationsBar = false,
   showAnnotationsDefault = true,
-  onViewModeChange
+  onViewModeChange,
+  onFullscreenChange
 }: PipeSimulatorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Camera angles and viewport state
-  const [rotX, setRotX] = useState<number>(-0.32);
-  const [rotY, setRotY] = useState<number>(0.62);
+  const [displayRotY, setDisplayRotY] = useState<number>(0.62);
   const rotXRef = useRef<number>(-0.32);
   const rotYRef = useRef<number>(0.62);
   const targetRotXRef = useRef<number>(-0.32);
@@ -233,8 +234,6 @@ export default function PipeSimulator({
     } else {
       rotYRef.current += dx * 0.007;
       rotXRef.current = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, rotXRef.current + dy * 0.007));
-      setRotY(rotYRef.current);
-      setRotX(rotXRef.current);
       targetRotXRef.current = rotXRef.current;
       targetRotYRef.current = rotYRef.current;
     }
@@ -273,8 +272,6 @@ export default function PipeSimulator({
       } else {
         rotYRef.current += dx * 0.007;
         rotXRef.current = Math.max(-Math.PI / 2.1, Math.min(Math.PI / 2.1, rotXRef.current + dy * 0.007));
-        setRotY(rotYRef.current);
-        setRotX(rotXRef.current);
         targetRotXRef.current = rotXRef.current;
         targetRotYRef.current = rotYRef.current;
       }
@@ -299,22 +296,20 @@ export default function PipeSimulator({
   const rotateLeft = () => { 
     isTransitioningCamera.current = false;
     rotYRef.current -= 0.2; 
-    setRotY(rotYRef.current); 
+    setDisplayRotY(rotYRef.current);
   };
   const rotateRight = () => { 
     isTransitioningCamera.current = false;
     rotYRef.current += 0.2; 
-    setRotY(rotYRef.current); 
+    setDisplayRotY(rotYRef.current);
   };
   const rotateUp = () => { 
     isTransitioningCamera.current = false;
     rotXRef.current = Math.min(Math.PI / 2.1, rotXRef.current + 0.15); 
-    setRotX(rotXRef.current); 
   };
   const rotateDown = () => { 
     isTransitioningCamera.current = false;
     rotXRef.current = Math.max(-Math.PI / 2.1, rotXRef.current - 0.15); 
-    setRotX(rotXRef.current); 
   };
   const zoomIn = () => setZoom((z) => Math.min(2.4, z + 0.15));
   const zoomOut = () => setZoom((z) => Math.max(0.4, z - 0.15));
@@ -325,23 +320,103 @@ export default function PipeSimulator({
     setPan({ x: 0, y: 0 });
   };
 
-  const toggleFullscreen = () => {
-    if (!isFullscreen) {
-      setIsFullscreen(true);
-    } else {
-      setIsFullscreen(false);
-    }
-  };
+  const toggleFullscreen = useCallback(async () => {
+    const container = containerRef.current;
 
-  // Listen for ESC to exit fullscreen
+    if (!isFullscreen) {
+      // 1. Attempt native browser Fullscreen API first (gold standard)
+      try {
+        if (container) {
+          if (container.requestFullscreen) {
+            await container.requestFullscreen();
+          } else if ((container as any).webkitRequestFullscreen) {
+            await (container as any).webkitRequestFullscreen();
+          } else if ((container as any).mozRequestFullScreen) {
+            await (container as any).mozRequestFullScreen();
+          } else if ((container as any).msRequestFullscreen) {
+            await (container as any).msRequestFullscreen();
+          }
+        }
+      } catch (err) {
+        // Fullscreen API blocked (e.g. sandbox iframe without allow-fullscreen)
+        // Graceful fallback to fixed modal mode
+        console.warn('Native Fullscreen API unavailable or blocked, activating viewport fallback:', err);
+      }
+      setIsFullscreen(true);
+      onFullscreenChange?.(true);
+    } else {
+      // Exit fullscreen
+      try {
+        const fsDoc = document as any;
+        const fsElement = fsDoc.fullscreenElement || fsDoc.webkitFullscreenElement || fsDoc.mozFullScreenElement || fsDoc.msFullscreenElement;
+        if (fsElement) {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (fsDoc.webkitExitFullscreen) {
+            await fsDoc.webkitExitFullscreen();
+          } else if (fsDoc.mozCancelFullScreen) {
+            await fsDoc.mozCancelFullScreen();
+          } else if (fsDoc.msExitFullscreen) {
+            await fsDoc.msExitFullscreen();
+          }
+        }
+      } catch (err) {
+        console.warn('Native exitFullscreen error:', err);
+      }
+      setIsFullscreen(false);
+      onFullscreenChange?.(false);
+    }
+  }, [isFullscreen, onFullscreenChange]);
+
+  // Synchronize with native browser fullscreen changes (ESC, browser controls, F11)
+  useEffect(() => {
+    const handleFsChange = () => {
+      const fsDoc = document as any;
+      const fsElement = fsDoc.fullscreenElement || fsDoc.webkitFullscreenElement || fsDoc.mozFullScreenElement || fsDoc.msFullscreenElement;
+      const isCurrentElementFs = fsElement === containerRef.current;
+      if (isCurrentElementFs) {
+        setIsFullscreen(true);
+        onFullscreenChange?.(true);
+      } else if (!fsElement && isFullscreen) {
+        setIsFullscreen(false);
+        onFullscreenChange?.(false);
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+    document.addEventListener('mozfullscreenchange', handleFsChange);
+    document.addEventListener('MSFullscreenChange', handleFsChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+      document.removeEventListener('mozfullscreenchange', handleFsChange);
+      document.removeEventListener('MSFullscreenChange', handleFsChange);
+    };
+  }, [isFullscreen, onFullscreenChange]);
+
+  // Listen for ESC key to cleanly exit both native and fallback fullscreen
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isFullscreen) {
-        setIsFullscreen(false);
+        e.preventDefault();
+        toggleFullscreen();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen, toggleFullscreen]);
+
+  // Prevent background body scrolling while in fullscreen mode
+  useEffect(() => {
+    if (isFullscreen) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prevOverflow;
+      };
+    }
   }, [isFullscreen]);
 
   const handleTakeScreenshot = () => {
@@ -435,18 +510,14 @@ export default function PipeSimulator({
 
         rotXRef.current += dX * 0.12;
         rotYRef.current += dY * 0.12;
-        setRotX(rotXRef.current);
-        setRotY(rotYRef.current);
 
         if (Math.abs(dZ) > 0.01) {
           setZoom((z) => z + dZ * 0.12);
         }
 
-        if (Math.abs(dX) < 0.002 && Math.abs(dY) < 0.002 && Math.abs(dZ) < 0.01) {
+        if (Math.abs(dX) < 0.002 && Math.abs(dY) < 0.002 && Math.abs(dZ) > 0.01) {
           rotXRef.current = targetRotXRef.current;
           rotYRef.current = targetRotYRef.current;
-          setRotX(rotXRef.current);
-          setRotY(rotYRef.current);
           isTransitioningCamera.current = false;
         }
       }
@@ -454,7 +525,6 @@ export default function PipeSimulator({
       // Idle camera orbit (~3° over 16s) if enabled
       if (autoRotate && !isDragging && !isTransitioningCamera.current) {
         rotYRef.current += 0.0004;
-        setRotY(rotYRef.current);
       }
 
       // Smooth Geometry Lerping (500ms continuous morphing)
@@ -547,6 +617,7 @@ export default function PipeSimulator({
           hoopStress: am.hoopStress,
           derating: am.derating
         });
+        setDisplayRotY(rotYRef.current);
       }
 
       const canvas = canvasRef.current;
@@ -671,10 +742,12 @@ export default function PipeSimulator({
       const curLen = currentGeom.current.len;
       const sdrRatioVal = (curOD / curThick).toFixed(1);
 
-      // Model Scale Factor (Intelligently framed for 65–75% safe canvas coverage)
-      const isMobile = canvas.width < 640;
-      const isTablet = canvas.width >= 640 && canvas.width < 1024;
-      const baseScale = isMobile ? 1.14 : isTablet ? 1.45 : 1.74;
+      // Model Scale Factor (Intelligently framed for 65–75% safe canvas coverage across all resolutions)
+      const minDim = Math.min(canvas.width, canvas.height);
+      const isMobile = minDim < 420 || canvas.width < 640;
+      const isTablet = (minDim >= 420 && minDim < 680) || (canvas.width >= 640 && canvas.width < 1024);
+      const viewportAspectFactor = Math.max(0.85, Math.min(2.1, minDim / 380));
+      const baseScale = (isMobile ? 1.08 : isTablet ? 1.36 : 1.62) * viewportAspectFactor;
       const effectiveZoom = zoom * baseScale;
 
       const normDiameter = Math.max(0.15, Math.min(1.0, curOD / 1200));
@@ -1122,34 +1195,56 @@ export default function PipeSimulator({
     return () => cancelAnimationFrame(animId);
   }, [config, zoom, pan, viewMode, autoRotate, isDragging, lightingEnv, lang, isEmptyState, showAnnotations, activeDimension]);
 
-  // Handle Container Resizing (Measure exact viewport div)
+  // Handle Container Resizing (Measure exact viewport div with multi-pass settlement)
   useEffect(() => {
     let animFrame: number;
     const handleResize = () => {
+      cancelAnimationFrame(animFrame);
       animFrame = requestAnimationFrame(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
         const parent = canvas.parentElement;
         if (!parent) return;
 
-        const w = parent.clientWidth;
-        const h = parent.clientHeight || 300;
+        const w = Math.round(parent.clientWidth);
+        const h = Math.round(parent.clientHeight);
 
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
+        // Guard against transient 0 measurements during reflow/fullscreen transitions
+        if (w > 0 && h > 0) {
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
         }
       });
     };
 
     handleResize();
     const parent = canvasRef.current?.parentElement;
+    const container = containerRef.current;
     const observer = new ResizeObserver(handleResize);
     if (parent) observer.observe(parent);
+    if (container) observer.observe(container);
+
+    // Also listen to window resize and orientation changes
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
+
+    // Multi-pass settlement timers to cleanly catch all browser layout transitions
+    const t1 = setTimeout(handleResize, 50);
+    const t2 = setTimeout(handleResize, 150);
+    const t3 = setTimeout(handleResize, 300);
+    const t4 = setTimeout(handleResize, 500);
 
     return () => {
       cancelAnimationFrame(animFrame);
       observer.disconnect();
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
     };
   }, [isFullscreen]);
 
@@ -1165,10 +1260,10 @@ export default function PipeSimulator({
   return (
     <div 
       ref={containerRef}
-      className={`relative w-full bg-[#080E18] border border-[#1E293B] shadow-2xl rounded-2xl overflow-hidden select-none font-sans ${
+      className={`relative w-full bg-[#080E18] border border-[#1E293B] shadow-2xl select-none font-sans flex flex-col ${
         isFullscreen 
-          ? 'fixed inset-0 z-50 rounded-none h-screen w-screen max-w-none max-h-none' 
-          : 'h-full flex flex-col'
+          ? 'fixed inset-0 z-[9999] rounded-none h-screen w-screen h-[100dvh] w-[100dvw] max-w-none max-h-none border-none' 
+          : 'h-full rounded-2xl overflow-hidden'
       } ${className}`}
     >
       {/* ------------------------------------------------------------------ */}
@@ -1282,8 +1377,8 @@ export default function PipeSimulator({
             </div>
           </div>
 
-          {/* Right: Technical Dimension Toggle & Verified Standard Badge */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Technical Dimension Toggle, Fullscreen Toggle & Verified Standard Badge */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Dimension Toggle */}
             <button
               type="button"
@@ -1298,6 +1393,31 @@ export default function PipeSimulator({
             >
               <Ruler className="w-3.5 h-3.5 text-sky-400 shrink-0" />
               <span className="hidden sm:inline">{showAnnotations ? (isFa ? 'ابعاد: روشن' : 'Dimensions: ON') : (isFa ? 'ابعاد: خاموش' : 'Dimensions: OFF')}</span>
+            </button>
+
+            {/* Fullscreen Toggle Button in Top Toolbar */}
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className={`h-7 px-2 sm:px-2.5 rounded-lg border text-[10px] font-mono font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs ${
+                isFullscreen
+                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 hover:bg-amber-500/30'
+                  : 'bg-slate-900/90 border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+              title={isFullscreen ? (isFa ? 'خروج از حالت تمام‌صفحه (Esc)' : 'Exit Fullscreen (Esc)') : (isFa ? 'حالت تمام‌صفحه' : 'Enter Fullscreen')}
+              aria-label={isFullscreen ? (isFa ? 'خروج از تمام‌صفحه' : 'Exit Fullscreen') : (isFa ? 'تمام‌صفحه' : 'Fullscreen')}
+            >
+              {isFullscreen ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <span className="font-bold">{isFa ? 'خروج' : 'Exit'}</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="hidden sm:inline">{isFa ? 'تمام‌صفحه' : 'Fullscreen'}</span>
+                </>
+              )}
             </button>
 
             {/* Standard Compliance Tag */}
@@ -1374,7 +1494,7 @@ export default function PipeSimulator({
 
         {/* Dynamic Rotation & Zoom Readout (Desktop & Tablet Bottom-Start CAD Telemetry Safe Dock) */}
         <div className="hidden sm:flex absolute bottom-2.5 start-3 z-20 bg-[#0A1220]/80 border border-slate-800/70 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[8.5px] sm:text-[9.5px] font-mono text-slate-400 pointer-events-none items-center gap-2 shadow-xs">
-          <span>Rot: {(rotY * 57.3).toFixed(0)}°</span>
+          <span>Rot: {(displayRotY * 57.3).toFixed(0)}°</span>
           <span className="text-slate-600">|</span>
           <span className="text-sky-400">{(zoom * 100).toFixed(0)}%</span>
         </div>
@@ -1465,11 +1585,15 @@ export default function PipeSimulator({
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="w-6.5 h-6.5 flex items-center justify-center bg-slate-800/60 hover:bg-[#123F8A] text-slate-300 hover:text-white rounded transition active:scale-95 cursor-pointer"
-            title={isFa ? 'حالت تمام صفحه' : 'Toggle Fullscreen'}
-            aria-label={isFa ? 'تغییر به حالت تمام‌صفحه' : 'Toggle Fullscreen'}
+            className={`w-6.5 h-6.5 flex items-center justify-center rounded transition active:scale-95 cursor-pointer ${
+              isFullscreen 
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30' 
+                : 'bg-slate-800/60 hover:bg-[#123F8A] text-slate-300 hover:text-white'
+            }`}
+            title={isFullscreen ? (isFa ? 'خروج از حالت تمام‌صفحه (Esc)' : 'Exit Fullscreen (Esc)') : (isFa ? 'حالت تمام صفحه' : 'Toggle Fullscreen')}
+            aria-label={isFullscreen ? (isFa ? 'خروج از تمام‌صفحه' : 'Exit Fullscreen') : (isFa ? 'تغییر به حالت تمام‌صفحه' : 'Toggle Fullscreen')}
           >
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-sky-400" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-amber-300" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
 
         </div>
@@ -1487,7 +1611,7 @@ export default function PipeSimulator({
             {(zoom * 100).toFixed(0)}%
           </span>
           <span className="text-slate-500 font-normal">
-            Rot: {(rotY * 57.3).toFixed(0)}°
+            Rot: {(displayRotY * 57.3).toFixed(0)}°
           </span>
         </div>
 
@@ -1543,11 +1667,15 @@ export default function PipeSimulator({
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white border border-slate-700/50 transition active:scale-95 cursor-pointer"
-            title={isFa ? 'تمام صفحه' : 'Toggle Fullscreen'}
-            aria-label={isFa ? 'تمام صفحه' : 'Toggle Fullscreen'}
+            className={`w-8 h-8 rounded-lg flex items-center justify-center border transition active:scale-95 cursor-pointer ${
+              isFullscreen
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
+                : 'bg-slate-800/80 hover:bg-[#123F8A] text-slate-300 hover:text-white border-slate-700/50'
+            }`}
+            title={isFullscreen ? (isFa ? 'خروج از تمام‌صفحه (Esc)' : 'Exit Fullscreen (Esc)') : (isFa ? 'تمام صفحه' : 'Toggle Fullscreen')}
+            aria-label={isFullscreen ? (isFa ? 'خروج از تمام‌صفحه' : 'Exit Fullscreen') : (isFa ? 'تمام صفحه' : 'Toggle Fullscreen')}
           >
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-sky-400" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-amber-300" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
         </div>
 

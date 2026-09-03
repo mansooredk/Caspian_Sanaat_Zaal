@@ -48,7 +48,7 @@ export const ARTICLES_DATA: Article[] = [
     dateFa: "۲۴ اردیبهشت ۱۴۰۵",
     readTimeEn: "8 min read",
     readTimeFa: "مطالعه در ۸ دقیقه",
-    image: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&q=80&w=800",
+    image: "/src/assets/images/article_hoop_stress_ndt.jpg",
     seoTitleEn: "Hoop stress & Barlow's Formula Calculations for ASME B31.3 - Caspian",
     seoTitleFa: "محاسبه تنش حلقوی و فرمول بارلو در استاندارد ASME B31.3 | کاسپین صنعت زال",
     metaDescEn: "An architectural engineering guide analyzing safe working pressure tolerances, allowable tensile stress, and mechanical wall thickness specifications according to ASME B31.3 guidelines.",
@@ -113,7 +113,7 @@ export const ARTICLES_DATA: Article[] = [
     dateFa: "۱۲ خرداد ۱۴۰۵",
     readTimeEn: "6 min read",
     readTimeFa: "مطالعه در ۶ دقیقه",
-    image: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&q=80&w=800",
+    image: "/src/assets/images/article_pe100_advantages.jpg",
     seoTitleEn: "PE100 Polyethylene High-Density Pipe Advantages - Caspian Sanat Zal",
     seoTitleFa: "ویژگی‌های لوله پلی اتیلن PE100 برای آب‌رسانی مزارع | کاسپین صنعت زال",
     metaDescEn: "A complete B2B engineering article comparing HDPE PE100 properties: elastic modulus, physical weight advantages, weathering resistance, and leak-proof fusion joints.",
@@ -141,13 +141,13 @@ export const ARTICLES_DATA: Article[] = [
         sectionTitle: "تکامل علم مواد: تحول مهندسی از PE80 به گرید مدرن PE100",
         paragraphs: [
           "برای چندین دهه، زیرساخت‌های آبرسانی در سراسر جهان با مشکلات جدی مانند رانش خاک بستر باری، تشکیل جلبک در جداره داخلی و پوسیدگی مواجه بودند. حضور پلی‌اتیلن‌های فوق‌سنگین با چگالی بالا (HDPE) این چشم‌انداز را دستخوش تغییری شگرف نمود.",
-          "گرید PE100 با برخورداری از زنجیره مولکولی فشرده و منعطف، حداقل مقاومت نهایی متناوب (MRS) برابر با ۱۰ مگاپاسکال را ارائه می‌کند. این ضریب مقاومت بالا مسبب تولید لوله‌های پرقدرت و سبک‌تر همراه با طول عمر فراتر از صد سال در عمیق‌ترین زهکشی‌ها گردیده است."
+          "گرید PE100 با برخورداری از زنجیره مولکولی فشرده و منعطف، حداقل مقاومت نهایی متناوب (MRS) برابر با ۱۰ مگاپاسکال را ارائه می‌کند. این ضریب مقاومت بالا مسبب تولید لوله‌های پرقدرت و سبک‌تر همراه با طول عمر فراتر از صد سال در عمیق‌ترین زهکشی‌ها گردیده است.",
         ]
       },
       {
         sectionTitle: "جوش حرارتی لب به لب (Butt-Fusion) و مصونیت در برابر اشعه فرابنفش",
         paragraphs: [
-          "لوله‌های PE100 با استفاده از تکنولوژی پیشرفته همجوشی حرارتی لب‌به‌لب جوش فیزیکی یکپارچه می‌خورند که هیچ نوع منفذی برای فرار آب در فشارهای حتی بالایی چون ۲۵ بار باقی نمی‌گذارد. افزودن ترکیبات کربن بلک ویژه به رزین خام پلیمری در خطوط ساخت کاسپین صنعت زال، مقاومت صددرصدی لوله در برابر تابش شدید آفتاب گرم کویری را تامین می‌نماید."
+          "لوله‌های PE100 با استفاده از تکنولوژی پیشرفته همجوشی حرارتی لب‌به‌لب جوش فیزیکی یکپارچه می‌خورند که هیچ نوع منفذی برای فرار آب در فشارهای حتی بالایی چون ۲۵ بار باقی نمی‌گذارد. افزودن ترکیبات کربن بلک ویژه به رزین خام پلیمری در خطوط ساخت کاسپین صنعت زال، مقاومت صددرصدی لوله در برابر تابش شدید آفتاب گرم کویری را تامین می‌نماید.",
         ]
       }
     ]
@@ -164,7 +164,7 @@ export const ARTICLES_DATA: Article[] = [
     dateFa: "۱۰ اردیبهشت ۱۴۰۵",
     readTimeEn: "5 min read",
     readTimeFa: "مطالعه در ۵ دقیقه",
-    image: "https://images.unsplash.com/photo-1463123081488-729f555ee3f1?auto=format&fit=crop&q=80&w=800",
+    image: "/src/assets/images/article_pvc_irrigation.jpg",
     seoTitleEn: "Rigid agricultural UPVC pressure pipelines sizing - Caspian",
     seoTitleFa: "بهینه‌سازی آبیاری با لوله‌های یوپی‌وی‌سی صلب | کاسپین صنعت زال",
     metaDescEn: "Subterranean agricultural water pipeline guidelines: How rigid UPVC prevents structural scale build-up, lowers energy pumping requirements, and handles liquid manure.",
@@ -214,7 +214,7 @@ export const ARTICLES_DATA: Article[] = [
     dateFa: "۳۰ اسفند ۱۴۰۴",
     readTimeEn: "7 min read",
     readTimeFa: "مطالعه در ۷ دقیقه",
-    image: "https://images.unsplash.com/photo-1518152006812-edab29b069ac?auto=format&fit=crop&q=80&w=800",
+    image: "/src/assets/images/article_grp_standards.jpg",
     seoTitleEn: "GRP Pipe standards AWWA C950 seismic tolerances - Caspian",
     seoTitleFa: "استاندارد لوله فایبرگلاس GRP و مقاومت لرزه‌ای | کاسپین صنعت زال",
     metaDescEn: "Learn how continuous filament glass winding technology gives GRP pipes exceptional multi-axial stress response, low weight, and absolute rust protection under seawater service.",
@@ -264,7 +264,7 @@ export const ARTICLES_DATA: Article[] = [
     dateFa: "۲۳ بهمن ۱۴۰۴",
     readTimeEn: "10 min read",
     readTimeFa: "مطالعه در ۱۰ دقیقه",
-    image: "https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&q=80&w=800",
+    image: "/src/assets/images/article_chemical_pipelines.jpg",
     seoTitleEn: "Safe operating temperature for chemical pipelines - Caspian",
     seoTitleFa: "محدوده دمای ایمن خطوط انتقال سیالات اسیدی | کاسپین صنعت زال",
     metaDescEn: "Explore safe pressure-reduction factors for plastic and metal pipes under extreme processing temperatures. Essential for oil & gas and heavy refinery plant engineers.",

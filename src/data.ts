@@ -274,7 +274,7 @@ export const PRODUCTS: Product[] = [
       { label: "گروه بندی ضخامت دیواره", value: "رده ۴۰، رده ۸۰، رده ۱۶۰، فوق سنگین" },
       { label: "طول استاندارد هر شاخه", value: "۶ و ۱۲ متری کارخانه‌ای" }
     ],
-    image: "https://picsum.photos/seed/pipe1/1000/1000"
+    image: "/src/assets/images/product_steel_a106.jpg"
   },
   {
     id: "stainless_process_316",
@@ -298,7 +298,7 @@ export const PRODUCTS: Product[] = [
       { label: "رده ضخامت‌ها", value: "رده ۵S تا رده ۸۰S ضداسید" },
       { label: "نوع انتهای لوله", value: "پخ‌خورده جوشی، ساده یا نواری رزوه" }
     ],
-    image: "https://picsum.photos/seed/pipe2/1000/1000"
+    image: "/src/assets/images/product_stainless_316.jpg"
   },
   {
     id: "hdpe_agricultural_100",
@@ -322,7 +322,7 @@ export const PRODUCTS: Product[] = [
       { label: "گرید پایه پلاستیک", value: "رزین خالص پلی اتیلن PE100 با الاستیسیته بالا" },
       { label: "فرم تحویلی بار", value: "به صورت کلاف حلقوی پش تنیده یا شاخه‌های ۱۲ متری" }
     ],
-    image: "https://picsum.photos/seed/pipe3/1000/1000"
+    image: "/src/assets/images/product_hdpe_pe100.jpg"
   },
   {
     id: "pvc_agricultural_drain",
@@ -346,7 +346,7 @@ export const PRODUCTS: Product[] = [
       { label: "تحمل اتمسفری فشار", value: "رده کاری فشاری ۶، ۱۰ و ۱۶ اتمسفر" },
       { label: "طول هر شاخه لوله", value: "عرضه به صورت شاخه‌های صلب ۶ متری" }
     ],
-    image: "https://picsum.photos/seed/pvcpipe/1000/1000"
+    image: "/src/assets/images/product_pvc_pressure.jpg"
   },
   {
     id: "grp_composite_special",
@@ -370,7 +370,7 @@ export const PRODUCTS: Product[] = [
       { label: "رده سفت‌سختی دیواره", value: "کلاس صلبیت SN 2500 تا SN 10000" },
       { label: "سقف فشار کاری هیدرولیک", value: "عملکرد مطمئن تا مرز ۳۲ بار" }
     ],
-    image: "https://picsum.photos/seed/grppipe/1000/1000"
+    image: "/src/assets/images/product_grp_composite.jpg"
   }
 ];
 
@@ -388,7 +388,7 @@ export const PROJECTS: ProjectCase[] = [
     descriptionFa: "تولید و تامین ۱۸ کیلومتر لوله کربن استیل مقاوم به قطر ۱۲۰۰ میلیمتر مجهز به پوشش داخلی تخصصی اپوکسی تایید بهداشت جهت پایداری فشار شبکه کلانشهر.",
     scopeEn: ["1200mm Outer Diameter Carbon Steel Joints", "Onsite Hydrostatic Testing up to 40 Bar", "Anti-Corrosion Interior Lining Spec"],
     scopeFa: ["لوله‌های فولادی کربنی به قطر خارجی ۱۲۰۰ میلیمتر", "تست هیدرولیک میدانی تحت فشار کاری ۴۰ بار اتمسفر", "اجرای سه لایه عایق کوتینگ ضد اسیدی"],
-    image: "https://picsum.photos/seed/proj1/1000/600"
+    image: "/src/assets/images/case_study_tehran_pipeline.jpg"
   },
   {
     id: "persian_gulf_refinery",
@@ -403,7 +403,7 @@ export const PROJECTS: ProjectCase[] = [
     descriptionFa: "تامین سیستم piping خنک کننده پالایشگاه با آب دریا با لوله‌های استنلس استیل ۳۱۶L تایید شده جهت مصونیت دائم برابر پدیده خوردگی تنشی گوگرد ملایم.",
     scopeEn: ["Austenitic Class SS316L Bevel Ends", "X-Ray Welds Defect Verification Reports", "Marine biological fouling protection coating"],
     scopeFa: ["شاخه‌های استیل آلیاژی کم کربن جوشی رده ۴۰", "تهیه گزارش‌های تصویربرداری رادیوگرافی جوش اشعه ایکس", "استفاده از پوشش نانو فوتونیک ضد چسبندگی جلبکی"],
-    image: "https://picsum.photos/seed/proj2/1000/600"
+    image: "/src/assets/images/case_study_refinery_cooling.jpg"
   }
 ];
 
@@ -417,7 +417,7 @@ export const CERTIFICATIONS: Certification[] = [
     number: "DE-31089201",
     year: 2023,
     type: "iso",
-    image: "https://picsum.photos/seed/cert1/1000/1000"
+    image: "/src/assets/images/cert_iso_9001.jpg"
   },
   {
     id: "standard_national",
@@ -428,7 +428,7 @@ export const CERTIFICATIONS: Certification[] = [
     number: "IR-981274-A",
     year: 2024,
     type: "national",
-    image: "https://picsum.photos/seed/cert2/1000/1000"
+    image: "/src/assets/images/cert_isiri_national.jpg"
   }
 ];
 

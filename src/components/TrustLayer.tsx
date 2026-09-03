@@ -200,7 +200,7 @@ export function EngineeringAssumptionsPanel({
     <div className="bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-2">
       <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
         <FileCheck2 className="w-3.5 h-3.5 text-[#123D82] dark:text-[#38BDF8]" />
-        <span>{isFa ? 'فرضيات محاسباتی مهندسی' : 'Engineering Assumptions'}</span>
+        <span>{isFa ? 'فرضیات محاسباتی مهندسی' : 'Engineering Assumptions'}</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-600 dark:text-slate-400 font-medium">

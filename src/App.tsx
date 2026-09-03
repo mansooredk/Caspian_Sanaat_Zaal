@@ -74,6 +74,7 @@ import EngineeringConfigurator from './components/EngineeringConfigurator';
 import IndustrialHero3D from './components/IndustrialHero3D';
 import { EngineeringOrderBuilder } from './components/EngineeringOrderBuilder';
 import ProformaQuotationWorkspace from './components/ProformaQuotationWorkspace';
+import { RoundedHamburgerIcon, RoundedProformaIcon } from './components/HeaderIcons';
 import { VAZIRMATN_REGULAR_B64, VAZIRMATN_BOLD_B64 } from './assets/vazirmatn';
 
 export interface CartItem {
@@ -455,8 +456,23 @@ export function getSharedProductSpecs(productId: string, lang: Language): Shared
   }
 }
 
+// Resilient initial language resolution supporting localStorage persistence with safe fallback
+const getInitialLanguage = (): Language => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = localStorage.getItem('caspy-zal-lang');
+      if (saved === 'en' || saved === 'fa') {
+        return saved as Language;
+      }
+    }
+  } catch (e) {
+    console.error('Error reading persisted language:', e);
+  }
+  return 'fa';
+};
+
 export default function App() {
-  const [lang, setLang] = useState<Language>('fa'); // Default to bilingual Persian/English, default Persian RTL
+  const [lang, setLang] = useState<Language>(getInitialLanguage); // Persistent bilingual state (FA/EN)
   const [currentPage, setCurrentPage] = useState<Page>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -488,7 +504,7 @@ export default function App() {
   const [showMobileTOC, setShowMobileTOC] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!activeArticle) {
+    if (!activeArticle || currentPage !== 'articles') {
       setReadingProgress(0);
       return;
     }
@@ -496,27 +512,45 @@ export default function App() {
       const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
       if (totalHeight > 0) {
         const progress = (window.scrollY / totalHeight) * 100;
-        setReadingProgress(Math.min(100, Math.max(0, progress)));
+        setReadingProgress(Math.min(100, Math.max(0, Math.round(progress))));
+      } else {
+        setReadingProgress(0);
       }
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [activeArticle]);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
+  }, [activeArticle, currentPage]);
 
-  // Synchronize document dir, language, and body classes dynamically for absolute font consistency
+  // Synchronize document dir, language, title, body classes, and persistent preference dynamically
   useEffect(() => {
     const rootHtml = document.documentElement;
     const body = document.body;
+    rootHtml.dir = lang === 'fa' ? 'rtl' : 'ltr';
+    rootHtml.lang = lang;
+    document.dir = lang === 'fa' ? 'rtl' : 'ltr';
+    document.title = lang === 'fa' 
+      ? 'کاسپین صنعت زال | تولید لوله‌های صنعتی و شبیه‌ساز مهندسی' 
+      : 'Caspian Sanat Zal | Industrial Piping & 3D Specification CAD Platform';
+
     if (lang === 'fa') {
-      rootHtml.dir = 'rtl';
-      rootHtml.lang = 'fa';
       body.classList.add('lang-fa');
       body.classList.remove('lang-en');
     } else {
-      rootHtml.dir = 'ltr';
-      rootHtml.lang = 'en';
       body.classList.add('lang-en');
       body.classList.remove('lang-fa');
+    }
+
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.setItem('caspy-zal-lang', lang);
+      }
+    } catch (e) {
+      console.error('Error saving persisted language:', e);
     }
   }, [lang]);
 
@@ -524,11 +558,19 @@ export default function App() {
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem('caspy-zal-cart');
-      return saved ? JSON.parse(saved) : [];
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          // Filter out any legacy auto-injected 'simulator-config' demo rows
+          return parsed.filter((item: any) => item && item.id !== 'simulator-config');
+        }
+      }
+      return [];
     } catch {
       return [];
     }
   });
+  const [editingCartItemId, setEditingCartItemId] = useState<string | null>(null);
 
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingSpecs, setEditingSpecs] = useState<{
@@ -608,10 +650,6 @@ export default function App() {
       console.error(e);
     }
   }, [savedQuotes]);
-
-  // Simulator item auto-sync and removal states
-  const [simulatorRemoved, setSimulatorRemoved] = useState<boolean>(false);
-  const [lastPipeConfig, setLastPipeConfig] = useState<string>('');
 
   // Quote system email & save status states
   const [isSendingEmail, setIsSendingEmail] = useState<boolean>(false);
@@ -706,11 +744,30 @@ export default function App() {
     };
 
     // Prevent Duplicate Items:
-    // If exactly the same engineering configuration already exists in the store, increase quantity instead of creating another duplicate row.
+    // If updating an item being edited in configurator, update that exact row. Otherwise if identical configuration exists, increment quantity.
     let isDuplicate = false;
     let updatedCart = cart.map(item => {
+      if (editingCartItemId && item.id === editingCartItemId) {
+        isDuplicate = true;
+        const newTotalM = qtyVal * itemSpecs.length;
+        const newWeight = Math.round(newTotalM * unitWeight * 10) / 10;
+        return {
+          ...item,
+          product,
+          quantity: qtyVal,
+          specs: itemSpecs,
+          quotationProduct: {
+            ...quotationProduct,
+            id: editingCartItemId,
+            quantity: qtyVal,
+            weight: newWeight,
+            pricePlaceholder: `$${Math.round(newWeight * 3.8).toLocaleString()} USD`
+          }
+        };
+      }
       const s = item.specs;
       if (
+        !editingCartItemId &&
         String(s.material).toLowerCase() === matVal.toLowerCase() &&
         Number(s.diameter) === odVal &&
         Number(s.pressureRating) === pnVal &&
@@ -734,6 +791,10 @@ export default function App() {
       }
       return item;
     });
+
+    if (editingCartItemId) {
+      setEditingCartItemId(null);
+    }
 
     if (!isDuplicate) {
       const newItem: CartItem = {
@@ -832,9 +893,6 @@ export default function App() {
   };
 
   const handleRemoveItem = (itemId: string) => {
-    if (itemId === 'simulator-config') {
-      setSimulatorRemoved(true);
-    }
     const updatedCart = cart.filter(c => c.id !== itemId);
     setCart(updatedCart);
     try {
@@ -851,6 +909,7 @@ export default function App() {
   };
 
   const handleLoadIntoConfigurator = (item: CartItem) => {
+    setEditingCartItemId(item.id);
     setPipeConfig(prev => ({
       ...prev,
       diameter: item.specs.diameter,
@@ -892,14 +951,6 @@ export default function App() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  // Sync RTL/LTR with HTML tag dir for perfect native rendering support
-  useEffect(() => {
-    document.dir = lang === 'fa' ? 'rtl' : 'ltr';
-    document.title = lang === 'fa' 
-      ? 'کاسپین صنعت زال | تولید لوله‌های صنعتی و شبیه‌ساز مهندسی' 
-      : 'Caspian Sanat Zal | Industrial Piping & 3D Specification CAD Platform';
-  }, [lang]);
 
   // Track standard client pipe configuration
   const [pipeConfig, setPipeConfig] = useState<PipeConfig>({
@@ -1203,75 +1254,6 @@ export default function App() {
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [customAlert, showEmailModal, activeProductDetail, mobileFiltersOpen, mobileMenuOpen, showMobileTOC]);
-
-  // Auto-sync current 3D simulator selection to quotation basket
-  useEffect(() => {
-    const configStr = JSON.stringify({
-      application: pipeConfig.application,
-      diameter: pipeConfig.diameter,
-      thickness: pipeConfig.thickness,
-      length: pipeConfig.length,
-      pressureRating: pipeConfig.pressureRating,
-      material: pipeConfig.material,
-      coating: pipeConfig.coating,
-      quantity: pipeConfig.quantity
-    });
-
-    if (configStr !== lastPipeConfig) {
-      setLastPipeConfig(configStr);
-      setSimulatorRemoved(false); // Reset removal so it auto-adds/updates on new simulator config!
-    }
-  }, [pipeConfig, lastPipeConfig]);
-
-  useEffect(() => {
-    if (simulatorRemoved) {
-      // If removed, filter out the simulator-config item from the cart
-      setCart((prev) => prev.filter(item => item.id !== 'simulator-config'));
-      return;
-    }
-    
-    const product = PRODUCTS.find(p => p.id === pipeConfig.application) || PRODUCTS[0];
-    
-    setCart((prev) => {
-      const existingSimIndex = prev.findIndex(item => item.id === 'simulator-config');
-      
-      const updatedItem: CartItem = {
-        id: 'simulator-config',
-        product,
-        quantity: pipeConfig.quantity,
-        specs: {
-          diameter: pipeConfig.diameter,
-          thickness: pipeConfig.thickness,
-          length: pipeConfig.length,
-          pressureRating: pipeConfig.pressureRating,
-          material: pipeConfig.material,
-          coating: pipeConfig.coating || 'none',
-        }
-      };
-
-      if (existingSimIndex > -1) {
-        // Check if values actually changed to avoid infinite state cycles
-        const existing = prev[existingSimIndex];
-        if (
-          existing.quantity !== pipeConfig.quantity ||
-          existing.specs.diameter !== pipeConfig.diameter ||
-          existing.specs.thickness !== pipeConfig.thickness ||
-          existing.specs.length !== pipeConfig.length ||
-          existing.specs.pressureRating !== pipeConfig.pressureRating ||
-          existing.specs.material !== pipeConfig.material ||
-          existing.specs.coating !== pipeConfig.coating ||
-          existing.product.id !== product.id
-        ) {
-          const newCart = [...prev];
-          newCart[existingSimIndex] = updatedItem;
-          return newCart;
-        }
-        return prev;
-      } else {
-        return [updatedItem, ...prev];
-      }
-    });
-  }, [pipeConfig, simulatorRemoved, lastPipeConfig]);
 
   // Synchronize contact form fields to customerInfo
   useEffect(() => {
@@ -2432,7 +2414,25 @@ export default function App() {
   ];
 
   return (
-    <div className={`min-h-screen flex flex-col selection:bg-blue-500 selection:text-white ${lang === 'fa' ? 'lang-fa font-sans' : 'lang-en font-sans bg-slate-50'}`}>      {/* PROFESSIONAL MULTILINGUAL HEADER */}
+    <div className={`min-h-screen flex flex-col selection:bg-blue-500 selection:text-white ${lang === 'fa' ? 'lang-fa font-sans' : 'lang-en font-sans bg-slate-50'}`}>
+      
+      {/* ========================================================================= */}
+      {/* ARTICLE READING PROGRESS BAR (MINIMAL, SLEEK BLUE-NAVY GRADIENT)          */}
+      {/* ========================================================================= */}
+      {currentPage === 'articles' && activeArticle && (
+        <div 
+          className="fixed top-0 left-0 right-0 h-[3.5px] z-[100] pointer-events-none bg-slate-900/20 backdrop-blur-[2px]"
+          dir={lang === 'fa' ? 'rtl' : 'ltr'}
+          aria-hidden="true"
+        >
+          <div 
+            className="h-full bg-gradient-to-r from-slate-900 via-blue-700 to-blue-500 transition-all duration-150 ease-out shadow-[0_1px_6px_rgba(37,99,235,0.4)]" 
+            style={{ width: `${readingProgress}%` }}
+          />
+        </div>
+      )}
+
+      {/* PROFESSIONAL MULTILINGUAL HEADER */}
       {currentPage !== 'configurator' && (
       <header className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
         
@@ -2518,25 +2518,28 @@ export default function App() {
                     setCurrentPage('cart'); 
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`relative w-[38px] h-[38px] rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 border active:scale-95 ${
+                  className={`relative w-[38px] h-[38px] aspect-square rounded-[11px] flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 border active:scale-95 ${
                     scrolled
                       ? 'border-slate-200/90 bg-slate-100/70 hover:bg-slate-100 text-slate-700 hover:text-slate-900'
                       : 'border-white/10 bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 hover:text-white'
                   }`}
                   title={lang === 'fa' ? `پیش‌فاکتور هوشمند (${cart.length})` : `Smart Quote (${cart.length})`}
+                  aria-label={lang === 'fa' ? `پیش‌فاکتور هوشمند با ${cart.length} قلم` : `Smart Quote with ${cart.length} items`}
                 >
-                  <FileText className="w-4 h-4" />
+                  <RoundedProformaIcon className="w-[18px] h-[18px]" hasItems={cart.length > 0} />
                   
                   {/* Badge */}
-                  <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[8px] font-mono font-bold h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center shadow-xs">
-                    {cart.length}
-                  </span>
+                  {cart.length > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 bg-blue-600 text-white text-[8px] font-mono font-bold h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center border border-white/20">
+                      {cart.length}
+                    </span>
+                  )}
                 </button>
 
                 {/* 2. Language Switch Toggle */}
                 <button
                   onClick={() => setLang(lang === 'fa' ? 'en' : 'fa')}
-                  className={`relative w-[38px] h-[38px] rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 border active:scale-95 ${
+                  className={`relative w-[38px] h-[38px] aspect-square rounded-[11px] flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0 border active:scale-95 ${
                     scrolled
                       ? 'border-slate-200/90 bg-slate-100/70 hover:bg-slate-100 text-slate-700 hover:text-slate-900'
                       : 'border-white/10 bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 hover:text-white'
@@ -2558,17 +2561,17 @@ export default function App() {
         </div>
 
         {/* MOBILE-FIRST HEADER (lg:hidden) */}
-        <div className="lg:hidden pointer-events-auto">
-          <div className={`fixed top-4 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] h-[64px] backdrop-blur-xl rounded-[16px] px-4 flex items-center justify-between z-50 transition-all duration-300 ${
+        <header className="lg:hidden pointer-events-auto" role="banner">
+          <div className={`fixed top-2.5 sm:top-3 left-1/2 -translate-x-1/2 w-[calc(100%-1.25rem)] sm:w-[calc(100%-1.75rem)] max-w-xl h-[52px] sm:h-[56px] backdrop-blur-md rounded-2xl px-2.5 sm:px-3.5 flex items-center justify-between z-50 transition-all duration-300 ${
             scrolled
-              ? 'bg-white/95 border border-slate-200/90 shadow-[0_8px_30px_rgba(15,23,42,0.06)]'
-              : 'bg-[#050B14]/90 border border-white/[0.08] shadow-[0_8px_30px_rgba(0,0,0,0.32)]'
+              ? 'bg-white/92 border border-slate-200/85 shadow-[0_4px_20px_rgba(15,23,42,0.06)]'
+              : 'bg-[#060D18]/85 border border-white/[0.08] shadow-[0_4px_24px_rgba(0,0,0,0.25)]'
           }`}>
-            <div className="flex items-center justify-between h-full w-full" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+            <div className="flex items-center justify-between h-full w-full gap-2" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
               
-              {/* Logo / Home link */}
+              {/* Brand Area */}
               <div 
-                className="flex items-center justify-start cursor-pointer active:scale-95 transition-transform shrink-0 gap-2.5" 
+                className="flex items-center justify-start cursor-pointer active:scale-98 transition-transform shrink min-w-0 gap-2 sm:gap-2.5" 
                 onClick={() => {
                   setCurrentPage('home');
                   setMobileMenuOpen(false);
@@ -2576,7 +2579,7 @@ export default function App() {
                 }}
               >
                 {/* Brand Logo */}
-                <div className={`w-[34px] h-[34px] rounded-[8px] p-0.5 bg-white border flex items-center justify-center shrink-0 ${
+                <div className={`w-[28px] sm:w-[32px] h-[28px] sm:h-[32px] rounded-[7px] p-0.5 bg-white border flex items-center justify-center shrink-0 ${
                   scrolled ? 'border-slate-200/80 shadow-xs' : 'border-blue-500/30 shadow-xs'
                 }`}>
                   <img 
@@ -2586,64 +2589,80 @@ export default function App() {
                     referrerPolicy="no-referrer"
                   />
                 </div>
-                <div className="flex flex-col">
-                  <span className={`text-[13px] font-bold leading-tight transition-colors duration-200 ${
+                <div className="flex flex-col min-w-0 justify-center">
+                  <span className={`text-[12px] sm:text-[13px] font-bold leading-none truncate transition-colors duration-200 ${
                     scrolled ? 'text-slate-900' : 'text-white'
                   }`}>
                     {lang === 'fa' ? 'کاسپین صنعت زال' : 'Caspian Sanat Zal'}
                   </span>
-                  <span className={`text-[8px] font-semibold tracking-wider uppercase mt-0.5 leading-none transition-colors duration-200 ${
+                  <span className={`hidden min-[360px]:block text-[7.5px] sm:text-[8px] font-semibold tracking-wider uppercase mt-1 leading-none truncate transition-colors duration-200 ${
                     scrolled ? 'text-slate-500' : 'text-slate-400'
                   }`}>
-                    {lang === 'fa' ? 'صنعتی مهندسی لوله' : 'ZAL ENGINEERING PIPE'}
+                    {lang === 'fa' ? 'صنعتی مهندسی لوله' : 'ZAL PIPE ENGINEERING'}
                   </span>
                 </div>
               </div>
 
-              {/* Action Controls */}
-              <div className="flex items-center gap-2 shrink-0">
-                
-                {/* 1. Smart Quotation */}
+              {/* Mobile Action Controls: Proforma + Hamburger */}
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {/* 1. Smart Quotation (Proforma) - Rounded Square (Squircle) */}
                 <button
                   onClick={() => {
                     setCurrentPage('cart');
+                    setMobileMenuOpen(false);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`relative w-[38px] h-[38px] rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer border ${
+                  className={`relative w-[36px] sm:w-[38px] h-[36px] sm:h-[38px] aspect-square rounded-[10px] sm:rounded-[11px] flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer border touch-manipulation shrink-0 before:absolute before:-inset-2 before:content-[''] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500/50 ${
                     scrolled
-                      ? 'border-slate-200/90 bg-slate-100/70 text-slate-700'
-                      : 'border-white/10 bg-white/[0.06] text-white'
+                      ? 'border-slate-200/90 bg-slate-100/70 hover:bg-slate-100 text-slate-700'
+                      : 'border-white/10 bg-white/[0.06] hover:bg-white/[0.12] text-slate-200'
                   }`}
                   title={lang === 'fa' ? `پیش‌فاکتور هوشمند (${cart.length})` : `Smart Quote (${cart.length})`}
+                  aria-label={lang === 'fa' ? `پیش‌فاکتور هوشمند با ${cart.length} قلم` : `Smart Quote with ${cart.length} items`}
                 >
-                  <FileText className="w-4 h-4" />
-                  <span className="absolute -top-1 -right-1 bg-blue-600 text-white text-[8px] font-mono font-bold h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center shadow-xs">
-                    {cart.length}
-                  </span>
+                  <RoundedProformaIcon 
+                    className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" 
+                    hasItems={cart.length > 0} 
+                  />
+                  {cart.length > 0 && (
+                    <span className={`absolute -top-1.5 -right-1.5 bg-blue-600 text-white text-[8px] font-mono font-bold h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center border ${
+                      scrolled ? 'border-white' : 'border-[#060D18]'
+                    }`}>
+                      {cart.length}
+                    </span>
+                  )}
                 </button>
 
-                {/* 2. Hamburger Menu Toggle */}
+                {/* 2. Hamburger Menu Toggle - Rounded Square (Squircle) */}
                 <button
                   onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className={`w-[38px] h-[38px] rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer border ${
-                    scrolled
-                      ? 'border-slate-200/90 bg-slate-100/70 text-slate-700'
-                      : 'border-white/10 bg-white/[0.06] text-white'
+                  className={`relative w-[36px] sm:w-[38px] h-[36px] sm:h-[38px] aspect-square rounded-[10px] sm:rounded-[11px] flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer border touch-manipulation shrink-0 before:absolute before:-inset-2 before:content-[''] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500/50 ${
+                    mobileMenuOpen
+                      ? scrolled
+                        ? 'border-blue-300 bg-blue-50 text-blue-600'
+                        : 'border-white/20 bg-white/[0.12] text-blue-400'
+                      : scrolled
+                        ? 'border-slate-200/90 bg-slate-100/70 hover:bg-slate-100 text-slate-700'
+                        : 'border-white/10 bg-white/[0.06] hover:bg-white/[0.12] text-slate-200'
                   }`}
-                  aria-label="Toggle navigation menu"
+                  title={mobileMenuOpen ? (lang === 'fa' ? 'بستن منو' : 'Close menu') : (lang === 'fa' ? 'منو' : 'Menu')}
+                  aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                  aria-expanded={mobileMenuOpen}
                 >
-                  {mobileMenuOpen ? <X className="w-4 h-4 text-blue-500" /> : <Menu className="w-4 h-4" />}
+                  <RoundedHamburgerIcon 
+                    isOpen={mobileMenuOpen} 
+                    className={`w-[18px] h-[18px] sm:w-[19px] sm:h-[19px] ${mobileMenuOpen ? 'text-blue-500' : ''}`} 
+                  />
                 </button>
-
               </div>
 
             </div>
           </div>
-        </div>
+        </header>
 
         {/* COMPACT FLOATING MOBILE NAVIGATION DROPDOWN */}
         {mobileMenuOpen && (
-          <div className="lg:hidden absolute top-[76px] left-0 right-0 z-[100] pointer-events-none">
+          <div className="lg:hidden absolute top-[70px] sm:top-[76px] left-0 right-0 z-[100] pointer-events-none">
             {/* Soft dark background blur behind dropdown */}
             <div 
               className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs pointer-events-auto transition-opacity duration-300" 
@@ -2673,7 +2692,7 @@ export default function App() {
                       setMobileMenuOpen(false);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className={`relative flex items-center justify-between w-full px-3.5 py-2.5 text-[13px] font-medium transition duration-150 rounded-xl cursor-pointer ${
+                    className={`relative flex items-center justify-between w-full px-4 py-3 min-h-[44px] text-[13.5px] font-medium transition duration-150 rounded-xl cursor-pointer touch-manipulation ${
                       isActive 
                         ? 'text-blue-500 font-semibold ' + (scrolled ? 'bg-slate-100/90' : 'bg-white/[0.08]')
                         : (scrolled ? 'text-slate-700 hover:text-blue-600 hover:bg-slate-50' : 'text-slate-300 hover:text-white hover:bg-white/[0.04]')
@@ -2689,46 +2708,46 @@ export default function App() {
 
               {/* Action divider */}
               <div className={`h-px my-2 ${scrolled ? 'bg-slate-200/80' : 'bg-white/10'}`} />
- 
+
               {/* Compact Quick Actions Row */}
-              <div className="flex items-center justify-around py-1 gap-3">
+              <div className="flex items-center justify-around py-1 gap-2.5">
                 
-                {/* 1. Smart Quotation Circle Button */}
+                {/* 1. Smart Quotation Button */}
                 <button
                   onClick={() => {
                     setCurrentPage('cart');
                     setMobileMenuOpen(false);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`relative flex-1 h-[40px] rounded-xl flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 cursor-pointer border text-xs font-semibold ${
+                  className={`relative flex-1 h-[44px] min-h-[44px] rounded-xl flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 cursor-pointer border text-xs font-semibold touch-manipulation ${
                     scrolled
                       ? 'border-slate-200/90 bg-slate-50 text-slate-700 hover:bg-slate-100'
                       : 'border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/[0.1]'
                   }`}
                 >
-                  <FileText className="w-4 h-4 text-blue-500" />
+                  <RoundedProformaIcon className="w-4 h-4 text-blue-500 shrink-0" hasItems={cart.length > 0} />
                   <span>{lang === 'fa' ? 'پیش‌فاکتور' : 'Smart Quote'}</span>
                   <span className="bg-blue-600 text-white text-[8px] font-mono font-bold px-1.5 py-0.5 rounded-full leading-none">
                     {cart.reduce((sum, item) => sum + item.quantity, 0)}
                   </span>
                 </button>
- 
+
                 {/* 2. Language Switch Button */}
                 <button
                   onClick={() => {
                     setLang(lang === 'fa' ? 'en' : 'fa');
                     setMobileMenuOpen(false);
                   }}
-                  className={`relative flex-1 h-[40px] rounded-xl flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 cursor-pointer border text-xs font-semibold ${
+                  className={`relative flex-1 h-[44px] min-h-[44px] rounded-xl flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 cursor-pointer border text-xs font-semibold touch-manipulation ${
                     scrolled
                       ? 'border-slate-200/90 bg-slate-50 text-slate-700 hover:bg-slate-100'
                       : 'border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/[0.1]'
                   }`}
                 >
-                  <Globe className="w-4 h-4 text-blue-500" />
+                  <Globe className="w-4 h-4 text-blue-500 shrink-0" />
                   <span>{lang === 'fa' ? 'English' : 'فارسی'}</span>
                 </button>
- 
+
               </div>
             </motion.div>
           </div>
@@ -2736,11 +2755,13 @@ export default function App() {
       </header>
       )}
  
-      {/* GLOBAL BANNER INTEGRATED LOGICAL HERO BACKGROUND IMAGE SPACING */}
-      {currentPage !== 'home' && currentPage !== 'configurator' && (
-        <div className="pt-[104px] lg:pt-[112px] bg-transparent"></div>
-      )}
- 
+      {/* HEADER CLEARANCE: STRUCTURALLY SEPARATE FROM HERO */}
+      {currentPage === 'home' ? (
+        <div className="w-full h-[84px] sm:h-[88px] lg:h-[94px] bg-[#050B14] shrink-0" aria-hidden="true" />
+      ) : currentPage !== 'configurator' ? (
+        <div className="pt-[104px] lg:pt-[112px] bg-transparent" aria-hidden="true" />
+      ) : null}
+
       {/* CORE ROUTED PAGES CANVAS */}
       <main className="flex-grow">
         
@@ -2748,91 +2769,90 @@ export default function App() {
         {/* HOMEPAGE VIEW */}
         {/* ==================================== */}
         {currentPage === 'home' && (
-          <div className="space-y-16">
+          <div className="w-full">
             
-            {/* PREMIUM INDUSTRIAL CORPORATE HERO (2026 EDITION) */}
+            {/* EXACT INDUSTRIAL ENTERPRISE HERO SECTION */}
             <section 
-              className="relative overflow-hidden w-full bg-[#050B14] min-h-[580px] lg:h-[720px] h-auto flex items-center border-b border-white/[0.06] pt-28 sm:pt-32 lg:pt-0 pb-16 lg:pb-0 select-none"
+              className="relative overflow-hidden w-full bg-[#050B14] border-b border-white/[0.08] min-h-[444px] sm:min-h-[494px] lg:h-[564px] xl:h-[584px] lg:min-h-[544px] lg:max-h-[604px] flex items-center py-6 sm:py-7 lg:py-0 select-none"
             >
               
-              {/* Full-width Cinematic Background Image containing premium stainless pipeline/gauges */}
+              {/* Full-width Industrial Pipeline Background Layer */}
               <div className="absolute inset-0 z-0 select-none pointer-events-none overflow-hidden">
                 <img 
-                  src="/src/assets/images/industrial_piping_hero_1782991753858.jpg" 
-                  alt="Industrial Pipelines, Flanges & High-Precision Instrumentation" 
-                  className="w-full h-full object-cover object-center select-none pointer-events-none scale-[1.01]"
+                  src="/src/assets/images/hero_industrial_pipeline.jpg" 
+                  alt={lang === 'fa' ? 'خطوط لوله پرفشار فولادی انتقال سیالات، سیستم‌های مهندسی خطوط انتقال و اتصالات صنعتی' : 'High-Pressure Engineered Pipeline Transmission Infrastructure, Large-Diameter Steel Penstocks & Industrial Flow Systems'} 
+                  className={`w-full h-full object-cover select-none pointer-events-none scale-[1.01] ${
+                    lang === 'fa' ? 'object-[24%_42%] lg:object-[18%_40%]' : '-scale-x-100 object-[24%_42%] lg:object-[18%_40%]'
+                  }`}
                   referrerPolicy="no-referrer"
                 />
                 
-                {/* Base Dark Overlay */}
+                {/* Base Darkening Layer */}
                 <div className="absolute inset-0 bg-[#050B14]/40 mix-blend-multiply"></div>
                 
-                {/* Asymmetric Directional Gradient: Darker behind text column, clearer over engineering subject */}
+                {/* Directional Gradient Overlay: Dark behind content anchor (Right in RTL), clearer over visual zone (Left in RTL) */}
                 <div className={`absolute inset-0 ${
                   lang === 'fa'
-                    ? 'bg-gradient-to-l from-[#050B14]/95 via-[#050B14]/80 to-[#050B14]/30'
-                    : 'bg-gradient-to-r from-[#050B14]/95 via-[#050B14]/80 to-[#050B14]/30'
+                    ? 'bg-gradient-to-l from-[#050B14] via-[#050B14]/85 to-[#050B14]/25'
+                    : 'bg-gradient-to-r from-[#050B14] via-[#050B14]/85 to-[#050B14]/25'
                 }`}></div>
                 
-                {/* Top & Bottom Cinematic Vignettes */}
-                <div className="absolute inset-0 bg-gradient-to-b from-[#050B14]/85 via-transparent to-[#050B14]"></div>
+                {/* Subtle Edge Vignettes */}
+                <div className="absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-[#050B14] to-transparent"></div>
+                <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#050B14] to-transparent"></div>
               </div>
               
-              {/* Subtle technical blueprint grid overlay */}
-              <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:48px_48px] pointer-events-none z-1"></div>
- 
-              {/* Quiet engineering blueprint annotations (Restrained, highly technical, discoverable) */}
-              <div className="absolute inset-0 z-1 pointer-events-none opacity-[0.14] select-none" dir="ltr">
-                {/* Top Annotation */}
-                <div className={`absolute top-[16%] font-mono text-[9px] text-[#38bdf8] tracking-widest flex flex-col items-start gap-1 leading-normal ${
-                  lang === 'fa' ? 'left-[8%]' : 'right-[8%]'
+              {/* Subtle Blueprint Grid Texture */}
+              <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.012)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.012)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none z-1"></div>
+
+              {/* Engineering Blueprint Annotations (Restrained, subtle background texture) */}
+              <div className="absolute inset-0 z-1 pointer-events-none opacity-[0.14] select-none hidden md:block" dir="ltr">
+                <div className={`absolute top-[15%] font-mono text-[8.5px] text-[#38bdf8] tracking-widest flex flex-col items-start gap-1 leading-normal ${
+                  lang === 'fa' ? 'left-[6%]' : 'right-[6%]'
                 }`}>
                   <span>[ STANDARD SPEC: ASTM A106 / API 5L / ISO 4427 ]</span>
                   <span>SYS.HYDRAULIC_CALC = ACTIVE</span>
                   <span>SIMULATION_KERNEL: OK</span>
                 </div>
-                {/* Bottom Annotation */}
-                <div className={`absolute bottom-[20%] font-mono text-[8px] text-slate-400 tracking-widest flex flex-col items-start gap-0.5 leading-normal ${
-                  lang === 'fa' ? 'left-[14%]' : 'right-[14%]'
+                <div className={`absolute bottom-[13%] font-mono text-[8px] text-slate-400 tracking-widest flex flex-col items-start gap-0.5 leading-normal ${
+                  lang === 'fa' ? 'left-[8%]' : 'right-[8%]'
                 }`}>
                   <span>[ FLOW DYNAMICS: PN 16 - 250 BAR ]</span>
                   <span>NDT_ULTRASONIC_VERIFIED: 100%</span>
                 </div>
               </div>
               
-              <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 relative z-10 w-full">
+              {/* Inner Content Container (max-w-7xl, 1200-1400px width target) */}
+              <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 xl:px-12 relative z-10 w-full">
                 
-                {/* Main Content Column */}
-                <div 
-                  className="max-w-[660px] w-full flex flex-col justify-center space-y-6 lg:space-y-8 text-start"
-                  dir={lang === 'fa' ? 'rtl' : 'ltr'}
-                >
+                {/* Two-Column Grid: Content Zone (Right in RTL) + Visual Zone (Left in RTL) */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-12 items-center w-full" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
                   
-                  {/* Eyebrow & Headline Group */}
-                  <div className="space-y-4">
+                  {/* Content Zone (Controlled max-width 600–640px, vertically centered composition) */}
+                  <div className="lg:col-span-7 xl:col-span-7 2xl:col-span-7 flex flex-col items-start text-start w-full max-w-[600px] xl:max-w-[640px]">
                     
-                    {/* 01 - Eyebrow / Technical Badge */}
+                    {/* 1. Restrained Technical Eyebrow (12-14px compact accent) */}
                     <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
+                      initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.4 }}
-                      className="inline-flex items-center gap-2.5 bg-blue-500/10 border border-blue-500/25 px-3.5 py-1.5 rounded-[10px] text-[13px] font-mono font-semibold text-blue-400 w-fit select-none backdrop-blur-xs"
+                      transition={{ duration: 0.3 }}
+                      className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 px-2.5 py-1 rounded-[6px] text-[12px] sm:text-[12.5px] font-medium text-blue-300 w-fit select-none"
                     >
-                      <span className="relative flex h-2 w-2">
+                      <span className="relative flex h-1.5 w-1.5 shrink-0">
                         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-400"></span>
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-400"></span>
                       </span>
-                      <span>
+                      <span className="whitespace-nowrap tracking-tight">
                         {lang === 'fa' ? 'تأسیس ۱۳۸۱ | سیستم‌های مهندسی انتقال سیالات' : 'Est. 2002 | Fluid Engineering Systems'}
                       </span>
                     </motion.div>
- 
-                    {/* 02 - Main Headline (Standardized H1: 64px max desktop) */}
+
+                    {/* 2. Main Engineering Headline (Desktop 38-42px, 1.16-1.18 line-height, strictly 2 lines) */}
                     <motion.h1 
-                      initial={{ opacity: 0, y: 12 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.45, delay: 0.05 }}
-                      className={`text-3xl sm:text-5xl lg:text-[64px] font-bold text-white tracking-tight leading-[1.18] sm:leading-[1.15] max-w-[660px] w-full ${
+                      transition={{ duration: 0.35, delay: 0.05 }}
+                      className={`text-[24px] sm:text-[30px] md:text-[34px] lg:text-[38px] xl:text-[42px] font-bold text-white tracking-tight leading-[1.20] sm:leading-[1.18] lg:leading-[1.16] max-w-[540px] xl:max-w-[600px] w-full mt-3.5 sm:mt-4 ${
                         lang === 'fa' ? 'text-right' : 'text-left'
                       }`}
                     >
@@ -2840,13 +2860,13 @@ export default function App() {
                         ? 'راهکارهای مهندسی انتقال سیالات برای صنایع و کشاورزی' 
                         : 'Engineering Flow Solutions for Industry and Agriculture'}
                     </motion.h1>
- 
-                    {/* 03 - Supporting Description (Standardized Body: 17px, reduced density) */}
+
+                    {/* 3. Compact Supporting Description (Desktop 15-15.5px, ~1.58 line-height, 1-2 lines) */}
                     <motion.p 
-                      initial={{ opacity: 0, y: 12 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.45, delay: 0.1 }}
-                      className={`text-slate-300 text-[15px] sm:text-[17px] font-normal leading-relaxed max-w-[560px] ${
+                      transition={{ duration: 0.35, delay: 0.1 }}
+                      className={`text-slate-300/90 text-[13.5px] sm:text-[14.5px] lg:text-[15px] xl:text-[15.5px] font-normal leading-[1.58] max-w-[520px] xl:max-w-[560px] mt-2.5 sm:mt-3 lg:mt-3.5 ${
                         lang === 'fa' ? 'text-right' : 'text-left'
                       }`}
                     >
@@ -2854,127 +2874,133 @@ export default function App() {
                         ? 'تکنولوژی پیشرفته خطوط لوله؛ طراحی هوشمند، ساخت دقیق متالورژیکی و انتقال پایدار سیالات.' 
                         : 'Advanced pipeline technology: engineered design, certified metallurgy, and resilient fluid transmission.'}
                     </motion.p>
+
+                    {/* 4. Action Row (Height: 44–46px desktop, 44px mobile, controlled padding, balanced buttons) */}
+                    <motion.div 
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.35, delay: 0.15 }}
+                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto mt-4 sm:mt-5 lg:mt-5"
+                    >
+                      {/* Primary Button (First child in RTL = right position) */}
+                      <button 
+                        onClick={() => {
+                          setCurrentPage('contact');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="h-[44px] lg:h-[46px] px-5 sm:px-6 bg-blue-600 hover:bg-blue-500 text-white text-[13px] sm:text-[13.5px] font-semibold rounded-[8px] shadow-[0_2px_8px_rgba(37,99,235,0.25)] hover:shadow-[0_4px_14px_rgba(37,99,235,0.35)] transition-all duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] group shrink-0"
+                      >
+                        <span className="whitespace-nowrap">{lang === 'fa' ? 'درخواست مشاوره فنی' : 'Request Consultation'}</span>
+                        {lang === 'fa' ? (
+                          <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-150 ease-out shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150 ease-out shrink-0" />
+                        )}
+                      </button>
+
+                      {/* Secondary Button (Second child in RTL = left position) */}
+                      <button 
+                        onClick={() => {
+                          setCurrentPage('products');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="h-[44px] lg:h-[46px] px-4 sm:px-5 bg-white/[0.05] hover:bg-white/[0.09] text-slate-200 hover:text-white border border-white/15 hover:border-white/25 text-[13px] sm:text-[13.5px] font-medium rounded-[8px] transition-all duration-150 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shrink-0"
+                      >
+                        <span className="whitespace-nowrap">{lang === 'fa' ? 'مشاهده محصولات' : 'Explore Products'}</span>
+                      </button>
+                    </motion.div>
+
+                    {/* 5. Metrics Strip - Desktop / Tablet (Compact credibility row, 20-24px numbers, 11.5-12px labels) */}
+                    <motion.div 
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.35, delay: 0.2 }}
+                      className="hidden sm:grid grid-cols-4 gap-2 sm:gap-3 lg:gap-4 pt-3 sm:pt-3.5 border-t border-white/[0.08] mt-5 lg:mt-6 w-full select-none max-w-[580px]"
+                    >
+                      <div className="flex flex-col text-start">
+                        <span className="font-bold text-[20px] sm:text-[22px] lg:text-[24px] text-white font-mono leading-none tracking-tight">
+                          {lang === 'fa' ? '۲۴+' : '24+'}
+                        </span>
+                        <span className="text-[11.5px] sm:text-[12px] text-slate-400 font-sans leading-tight mt-1.5">
+                          {lang === 'fa' ? 'سال تجربه' : 'Years Experience'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col border-s border-white/[0.08] ps-2.5 sm:ps-3.5 lg:ps-4 text-start">
+                        <span className="font-bold text-[20px] sm:text-[22px] lg:text-[24px] text-white font-mono leading-none tracking-tight">
+                          {lang === 'fa' ? '۴۵۰+' : '450+'}
+                        </span>
+                        <span className="text-[11.5px] sm:text-[12px] text-slate-400 font-sans leading-tight mt-1.5">
+                          {lang === 'fa' ? 'پروژه اجرا شده' : 'Executed Projects'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col border-s border-white/[0.08] ps-2.5 sm:ps-3.5 lg:ps-4 text-start">
+                        <span className="font-bold text-[20px] sm:text-[22px] lg:text-[24px] text-white font-mono leading-none tracking-tight">
+                          {lang === 'fa' ? '۱۲۰+' : '120+'}
+                        </span>
+                        <span className="text-[11.5px] sm:text-[12px] text-slate-400 font-sans leading-tight mt-1.5">
+                          {lang === 'fa' ? 'محصول' : 'Products'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col border-s border-white/[0.08] ps-2.5 sm:ps-3.5 lg:ps-4 text-start">
+                        <span className="font-bold text-[20px] sm:text-[22px] lg:text-[24px] text-white font-mono leading-none tracking-tight">
+                          {lang === 'fa' ? '۱۵۰۰+' : '1500+'}
+                        </span>
+                        <span className="text-[11.5px] sm:text-[12px] text-slate-400 font-sans leading-tight mt-1.5">
+                          {lang === 'fa' ? 'کارفرما' : 'Industrial Clients'}
+                        </span>
+                      </div>
+                    </motion.div>
+
+                    {/* 5. Metrics Strip - Mobile (Compact 2x2 grid with lightweight separators) */}
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.35, delay: 0.2 }}
+                      className="sm:hidden grid grid-cols-2 gap-y-2 gap-x-3 pt-2.5 border-t border-white/[0.08] mt-4 w-full text-white select-none text-start"
+                    >
+                      <div className="flex flex-col items-start">
+                        <span className="font-bold text-[18px] text-white font-mono leading-none tracking-tight">
+                          {lang === 'fa' ? '۲۴+' : '24+'}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-sans leading-tight mt-0.5">
+                          {lang === 'fa' ? 'سال تجربه' : 'Years Experience'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col items-start border-s border-white/[0.08] ps-3">
+                        <span className="font-bold text-[18px] text-white font-mono leading-none tracking-tight">
+                          {lang === 'fa' ? '۴۵۰+' : '450+'}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-sans leading-tight mt-0.5">
+                          {lang === 'fa' ? 'پروژه اجرا شده' : 'Executed Projects'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col items-start border-t border-white/[0.08] pt-2">
+                        <span className="font-bold text-[18px] text-white font-mono leading-none tracking-tight">
+                          {lang === 'fa' ? '۱۲۰+' : '120+'}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-sans leading-tight mt-0.5">
+                          {lang === 'fa' ? 'محصول' : 'Products'}
+                        </span>
+                      </div>
+                      <div className="flex flex-col items-start border-t border-white/[0.08] pt-2 border-s border-white/[0.08] ps-3">
+                        <span className="font-bold text-[18px] text-white font-mono leading-none tracking-tight">
+                          {lang === 'fa' ? '۱۵۰۰+' : '1500+'}
+                        </span>
+                        <span className="text-[11px] text-slate-400 font-sans leading-tight mt-0.5">
+                          {lang === 'fa' ? 'کارفرما' : 'Industrial Clients'}
+                        </span>
+                      </div>
+                    </motion.div>
+
                   </div>
- 
-                  {/* 04 & 05 - Standardized 44px Buttons Group */}
-                  <motion.div 
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.15 }}
-                    className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto pt-2"
-                  >
-                    {/* Primary Button: 44px, Brand Blue, Filled, 15px text */}
-                    <button 
-                      onClick={() => {
-                        setCurrentPage('contact');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="h-[44px] px-6 bg-blue-600 hover:bg-blue-500 text-white text-[15px] font-semibold rounded-[10px] shadow-[0_2px_12px_rgba(37,99,235,0.25)] hover:shadow-[0_4px_20px_rgba(37,99,235,0.35)] transition-all duration-300 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] group"
-                    >
-                      <span>{lang === 'fa' ? 'درخواست مشاوره فنی' : 'Request Consultation'}</span>
-                      {lang === 'fa' ? (
-                        <ChevronLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-300 ease-out" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300 ease-out" />
-                      )}
-                    </button>
- 
-                    {/* Secondary Button: 44px, Bordered, 15px text */}
-                    <button 
-                      onClick={() => {
-                        setCurrentPage('products');
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="h-[44px] px-6 bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 hover:text-white border border-white/15 hover:border-white/30 text-[15px] font-semibold rounded-[10px] backdrop-blur-md transition-all duration-300 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
-                    >
-                      <span>{lang === 'fa' ? 'مشاهده محصولات' : 'Explore Products'}</span>
-                    </button>
-                  </motion.div>
- 
-                  {/* Statistics Strip - Desktop (4 Columns, Standardized 13px metadata & clean metrics) */}
-                  <motion.div 
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.2 }}
-                    className="hidden sm:grid grid-cols-4 gap-6 xl:gap-8 pt-8 border-t border-white/[0.08] mt-6 w-full select-none"
-                  >
-                    <div className="flex flex-col gap-1">
-                      <span className="font-bold text-2xl xl:text-3xl text-white font-mono leading-none tracking-tight">
-                        {lang === 'fa' ? '۲۴+' : '24+'}
-                      </span>
-                      <span className="text-[13px] text-slate-400 font-mono leading-tight mt-1">
-                        {lang === 'fa' ? 'سال تجربه' : 'Years Experience'}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-1 border-r border-white/[0.08] pr-4 rtl:border-r-0 rtl:border-l rtl:pl-4">
-                      <span className="font-bold text-2xl xl:text-3xl text-white font-mono leading-none tracking-tight">
-                        {lang === 'fa' ? '۴۵۰+' : '450+'}
-                      </span>
-                      <span className="text-[13px] text-slate-400 font-mono leading-tight mt-1">
-                        {lang === 'fa' ? 'پروژه اجرا شده' : 'Executed Projects'}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-1 border-r border-white/[0.08] pr-4 rtl:border-r-0 rtl:border-l rtl:pl-4">
-                      <span className="font-bold text-2xl xl:text-3xl text-white font-mono leading-none tracking-tight">
-                        {lang === 'fa' ? '۱۲۰+' : '120+'}
-                      </span>
-                      <span className="text-[13px] text-slate-400 font-mono leading-tight mt-1">
-                        {lang === 'fa' ? 'محصول' : 'Products'}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-1 border-r border-white/[0.08] pr-4 rtl:border-r-0 rtl:border-l rtl:pl-4">
-                      <span className="font-bold text-2xl xl:text-3xl text-white font-mono leading-none tracking-tight">
-                        {lang === 'fa' ? '۱۵۰۰+' : '1500+'}
-                      </span>
-                      <span className="text-[13px] text-slate-400 font-mono leading-tight mt-1">
-                        {lang === 'fa' ? 'کارفرما' : 'Industrial Clients'}
-                      </span>
-                    </div>
-                  </motion.div>
- 
-                  {/* Statistics Strip - Mobile (2x2 Grid) */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45, delay: 0.2 }}
-                    className="sm:hidden grid grid-cols-2 gap-4 pt-6 border-t border-white/[0.08] mt-6 w-full text-white text-xs select-none text-start"
-                  >
-                    <div className="flex flex-col items-start gap-1">
-                      <span className="font-bold text-xl text-white font-mono leading-none tracking-tight">
-                        {lang === 'fa' ? '۲۴+' : '24+'}
-                      </span>
-                      <span className="text-[12px] text-slate-400 font-mono mt-0.5">
-                        {lang === 'fa' ? 'سال تجربه' : 'Years Experience'}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-start gap-1 border-r border-white/[0.08] pr-4 rtl:border-r-0 rtl:border-l rtl:pl-4">
-                      <span className="font-bold text-xl text-white font-mono leading-none tracking-tight">
-                        {lang === 'fa' ? '۴۵۰+' : '450+'}
-                      </span>
-                      <span className="text-[12px] text-slate-400 font-mono mt-0.5">
-                        {lang === 'fa' ? 'پروژه اجرا شده' : 'Executed Projects'}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-start gap-1 border-t border-white/[0.08] pt-3">
-                      <span className="font-bold text-xl text-white font-mono leading-none tracking-tight">
-                        {lang === 'fa' ? '۱۲۰+' : '120+'}
-                      </span>
-                      <span className="text-[12px] text-slate-400 font-mono mt-0.5">
-                        {lang === 'fa' ? 'محصول' : 'Products'}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-start gap-1 border-t border-white/[0.08] pt-3 border-r border-white/[0.08] pr-4 rtl:border-r-0 rtl:border-l rtl:pl-4">
-                      <span className="font-bold text-xl text-white font-mono leading-none tracking-tight">
-                        {lang === 'fa' ? '۱۵۰۰+' : '1500+'}
-                      </span>
-                      <span className="text-[12px] text-slate-400 font-mono mt-0.5">
-                        {lang === 'fa' ? 'کارفرما' : 'Industrial Clients'}
-                      </span>
-                    </div>
-                  </motion.div>
- 
+
+                  {/* Visual Zone (Left in RTL): Spacious field showcasing high-pressure industrial pipeline background */}
+                  <div className="hidden lg:col-span-5 xl:col-span-5 2xl:col-span-5 lg:flex flex-col items-end justify-center pointer-events-none select-none">
+                    {/* Visual zone remains open without separate white cards, revealing the high-resolution industrial instrumentation image */}
+                  </div>
+
                 </div>
- 
+
               </div>
             </section>
 
@@ -2984,18 +3010,18 @@ export default function App() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-              className="bg-white py-20 lg:py-24 border-b border-slate-200/80 select-none"
+              className="bg-white py-12 sm:py-16 lg:py-24 border-b border-slate-200/80 select-none"
             >
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 sm:mb-14 gap-4" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
-                  <div className="space-y-3 max-w-2xl text-start">
-                    <div className="text-blue-600 text-[13px] font-bold uppercase tracking-widest font-mono">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 sm:mb-12 gap-3.5" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+                  <div className="space-y-2.5 sm:space-y-3 max-w-2xl text-start">
+                    <div className="text-blue-600 text-[12px] sm:text-[13px] font-bold uppercase tracking-widest font-mono">
                       {lang === 'fa' ? 'راهکارهای مهندسی انتقال سیالات' : 'ENGINEERING SOLUTIONS & PIPING SYSTEMS'}
                     </div>
-                    <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-slate-900 tracking-tight leading-[1.2]">
+                    <h2 className="text-2xl sm:text-3xl lg:text-[40px] font-bold text-slate-900 tracking-tight leading-[1.25] sm:leading-[1.2]">
                       {lang === 'fa' ? 'راهکارهای جامع مهندسی انتقال سیالات و خطوط لوله' : 'Engineered Fluid Transmission Solutions'}
                     </h2>
-                    <p className="text-[15px] sm:text-[16px] text-slate-600 leading-relaxed font-normal">
+                    <p className="text-[14px] sm:text-[16px] text-slate-600 leading-relaxed font-normal">
                       {lang === 'fa' 
                         ? 'طراحی و تولید انواع سیستم‌های پایپینگ صنعتی، پلیمری و کامپوزیتی منطبق با استانداردهای ASME، DIN و ASTM'
                         : 'Specialized carbon steel, stainless alloy, and polymer piping systems engineered for critical infrastructure.'}
@@ -3004,7 +3030,7 @@ export default function App() {
                 </div>
 
                 {/* Solutions Grid (Premium Engineering Product Cards) */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 lg:gap-8" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
                   {PRODUCTS.slice(0, 3).map((prod) => {
                     const isIndustrial = prod.category === 'industrial';
                     const targetIndustry = prod.id === 'steel_industrial_106'
@@ -3024,8 +3050,8 @@ export default function App() {
                         key={prod.id} 
                         className="bg-white border border-slate-200/90 hover:border-slate-300 rounded-[14px] overflow-hidden flex flex-col group shadow-[0_1px_4px_rgba(15,23,42,0.03)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.07)] hover:-translate-y-0.5 transition-all duration-300 ease-out"
                       >
-                        {/* 1. Image Container (Approx 180px, Balanced Aspect Ratio) */}
-                        <div className="h-[180px] relative overflow-hidden bg-slate-950">
+                        {/* 1. Image Container (Approx 170px-180px, Balanced Aspect Ratio) */}
+                        <div className="h-[170px] sm:h-[180px] relative overflow-hidden bg-slate-950">
                           {/* Category / Industry Context Badge */}
                           <div className="absolute top-3 right-3 rtl:right-3 ltr:left-3 z-10 bg-slate-950/85 backdrop-blur-md border border-white/10 text-white font-mono font-medium px-2.5 py-1 rounded-[6px] text-[11px] uppercase tracking-wider shadow-xs flex items-center gap-1.5">
                             <span className={`w-1.5 h-1.5 rounded-full ${isIndustrial ? 'bg-blue-400' : 'bg-emerald-400'}`} />
@@ -3040,7 +3066,7 @@ export default function App() {
                         </div>
                         
                         {/* 2. Technical Card Body */}
-                        <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
                           <div className="space-y-2 text-start">
                             {/* Technical Standard (Engineering specification metadata) */}
                             <div className="text-[11.5px] font-mono font-semibold text-slate-500 tracking-wider uppercase pt-0.5">
@@ -3048,37 +3074,37 @@ export default function App() {
                             </div>
 
                             {/* Product Title (Max 2 lines, strong typographic hierarchy) */}
-                            <h3 className="text-[17px] sm:text-[18px] font-bold text-slate-900 leading-snug group-hover:text-blue-600 transition-colors duration-200 line-clamp-2 h-[48px] sm:h-[50px] flex items-start">
+                            <h3 className="text-[16.5px] sm:text-[18px] font-bold text-slate-900 leading-snug group-hover:text-blue-600 transition-colors duration-200 line-clamp-2 min-h-[44px] sm:min-h-[48px] flex items-start">
                               {lang === 'fa' ? prod.titleFa : prod.titleEn}
                             </h3>
 
                             {/* Short Description (Clean line-height, controlled height for rhythm) */}
-                            <p className="text-[13px] sm:text-[13.5px] text-slate-500 leading-relaxed line-clamp-2 h-[40px] font-normal">
+                            <p className="text-[13px] sm:text-[13.5px] text-slate-500 leading-relaxed line-clamp-2 min-h-[38px] font-normal">
                               {lang === 'fa' ? prod.descFa : prod.descEn}
                             </p>
                           </div>
 
                           {/* 3. Action Row (Lightweight, Normalized Engineering Actions) */}
                           <div className="pt-3.5 border-t border-slate-100 flex flex-col gap-2">
-                            {/* Primary Action: Add to RFQ (Full Width, 38px) */}
+                            {/* Primary Action: Add to RFQ (Full Width, 42px on mobile for optimal touch ergonomics) */}
                             <button 
                               onClick={() => {
                                 addProductToCart(prod);
                               }}
-                              className="w-full h-[38px] bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-[13px] font-semibold px-3.5 rounded-[8px] shadow-[0_1px_4px_rgba(37,99,235,0.18)] hover:shadow-[0_3px_10px_rgba(37,99,235,0.25)] transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
+                              className="w-full h-[42px] sm:h-[40px] min-h-[42px] bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-[13px] font-semibold px-3.5 rounded-[8px] shadow-[0_1px_4px_rgba(37,99,235,0.18)] hover:shadow-[0_3px_10px_rgba(37,99,235,0.25)] transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] touch-manipulation"
                             >
                               <Plus className="w-3.5 h-3.5 shrink-0" />
                               <span>{lang === 'fa' ? 'افزودن به پیش‌فاکتور' : 'Add to Quote Cart'}</span>
                             </button>
 
-                            {/* Secondary Actions: 2 Equal Columns Grid (34px) */}
+                            {/* Secondary Actions: 2 Equal Columns Grid (38px touch targets) */}
                             <div className="grid grid-cols-2 gap-2">
                               {/* Secondary: Technical Specifications */}
                               <button 
                                 onClick={() => {
                                   setActiveProductDetail(prod);
                                 }}
-                                className="h-[34px] bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-slate-900 text-[12px] font-medium px-2 rounded-[8px] border border-slate-200 hover:border-slate-300 transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] truncate"
+                                className="h-[38px] sm:h-[36px] min-h-[38px] bg-slate-50 hover:bg-slate-100 text-slate-700 hover:text-slate-900 text-[12px] font-medium px-2 rounded-[8px] border border-slate-200 hover:border-slate-300 transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] truncate touch-manipulation"
                               >
                                 <FileText className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                                 <span className="truncate">{lang === 'fa' ? 'مشخصات فنی' : 'Technical Specs'}</span>
@@ -3089,7 +3115,7 @@ export default function App() {
                                 onClick={() => {
                                   enterSimulatorWithProduct(prod);
                                 }}
-                                className="h-[34px] bg-white hover:bg-blue-50/60 text-slate-700 hover:text-blue-600 text-[12px] font-medium px-2 rounded-[8px] border border-slate-200 hover:border-blue-200 transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] group/sim truncate"
+                                className="h-[38px] sm:h-[36px] min-h-[38px] bg-white hover:bg-blue-50/60 text-slate-700 hover:text-blue-600 text-[12px] font-medium px-2 rounded-[8px] border border-slate-200 hover:border-blue-200 transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] group/sim truncate touch-manipulation"
                               >
                                 <Layers className="w-3.5 h-3.5 shrink-0 text-slate-400 group-hover/sim:text-blue-600 transition-colors" />
                                 <span className="truncate">{lang === 'fa' ? 'شبیه‌سازی ۳D' : '3D Simulator'}</span>
@@ -3103,19 +3129,19 @@ export default function App() {
                 </div>
 
                 {/* View All Solutions Secondary Button */}
-                <div className="flex justify-center mt-12 sm:mt-14">
+                <div className="flex justify-center mt-8 sm:mt-12">
                   <button
                     onClick={() => {
                       setCurrentPage('products');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="h-[44px] px-8 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 text-[15px] font-semibold rounded-[10px] shadow-xs transition-all duration-300 ease-out flex items-center gap-2.5 cursor-pointer group active:scale-[0.98]"
+                    className="h-[44px] min-h-[44px] w-full sm:w-auto px-6 sm:px-8 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 text-[14px] sm:text-[15px] font-semibold rounded-[10px] shadow-xs transition-all duration-300 ease-out flex items-center justify-center gap-2.5 cursor-pointer group active:scale-[0.98] touch-manipulation"
                   >
                     <span>{lang === 'fa' ? 'مشاهده تمامی راهکارهای مهندسی و کاتالوگ جامع' : 'Explore Complete Solutions & Technical Catalogue'}</span>
                     {lang === 'fa' ? (
-                      <ChevronLeft className="w-4 h-4 text-slate-400 group-hover:text-slate-800 group-hover:-translate-x-1 transition-transform duration-300 ease-out" />
+                      <ChevronLeft className="w-4 h-4 text-slate-400 group-hover:text-slate-800 group-hover:-translate-x-1 transition-transform duration-300 ease-out shrink-0" />
                     ) : (
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-800 group-hover:translate-x-1 transition-transform duration-300 ease-out" />
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-slate-800 group-hover:translate-x-1 transition-transform duration-300 ease-out shrink-0" />
                     )}
                   </button>
                 </div>
@@ -3128,20 +3154,20 @@ export default function App() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-              className="bg-[#050B14] text-white py-20 lg:py-24 px-4 sm:px-6 lg:px-8 relative border-t border-b border-[#132542] overflow-hidden select-none"
+              className="bg-[#050B14] text-white py-12 sm:py-16 lg:py-24 px-4 sm:px-6 lg:px-8 relative border-t border-b border-[#132542] overflow-hidden select-none"
             >
               {/* Subtle background precision grid */}
               <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.015)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.015)_1px,transparent_1px)] bg-[size:48px_48px] pointer-events-none z-0" />
               
               <div className="max-w-7xl mx-auto relative z-10" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
-                <div className="text-center space-y-3 mb-14 sm:mb-16">
-                  <div className="text-blue-400 text-[13px] font-bold font-mono uppercase tracking-widest">
+                <div className="text-center space-y-2.5 sm:space-y-3 mb-10 sm:mb-14">
+                  <div className="text-blue-400 text-[12px] sm:text-[13px] font-bold font-mono uppercase tracking-widest">
                     {lang === 'fa' ? 'گردش کار و متدولوژی مهندسی' : 'ENGINEERING METHODOLOGY & PIPELINE'}
                   </div>
-                  <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-white tracking-tight leading-[1.2]">
+                  <h2 className="text-2xl sm:text-3xl lg:text-[40px] font-bold text-white tracking-tight leading-[1.25] sm:leading-[1.2]">
                     {lang === 'fa' ? 'فرآیند ۵ مرحله‌ای مهندسی و ساخت' : '5-Stage Engineering & Production Pipeline'}
                   </h2>
-                  <p className="text-[15px] sm:text-[16px] text-slate-400 max-w-2xl mx-auto leading-relaxed font-normal">
+                  <p className="text-[14px] sm:text-[16px] text-slate-400 max-w-2xl mx-auto leading-relaxed font-normal">
                     {lang === 'fa' 
                       ? 'متدولوژی استاندارد کاسپین صنعت زال از نیازسنجی سیالاتی اولیه تا شبیه‌سازی، کنترل کیفیت و تحویل در سایت'
                       : 'Our systematic 5-stage engineering workflow from fluid appraisal and FEA simulation to precision NDT quality assurance and deployment.'}
@@ -3197,7 +3223,7 @@ export default function App() {
 
                       {/* DESKTOP CONNECTED 5-STAGE PIPELINE (01 → 02 → 03 → 04 → 05) */}
                       <div className="hidden lg:grid grid-cols-5 gap-5 relative z-10">
-                        {workflowSteps.map((st, idx) => (
+                        {workflowSteps.map((st) => (
                           <div 
                             key={st.num} 
                             className="bg-[#091322] border border-white/[0.08] hover:border-blue-500/40 p-6 rounded-[14px] flex flex-col justify-between group hover:-translate-y-1 transition-all duration-300 ease-out text-start relative shadow-[0_4px_20px_rgba(0,0,0,0.2)] min-h-[220px]"
@@ -3227,31 +3253,42 @@ export default function App() {
                         ))}
                       </div>
 
-                      {/* TABLET / MOBILE WORKFLOW WITH CONNECTING LINE */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:hidden gap-4 relative z-10">
-                        {workflowSteps.map((st) => (
-                          <div 
-                            key={st.num} 
-                            className="bg-[#091322] border border-white/[0.08] hover:border-blue-500/30 p-5 rounded-[14px] space-y-3 text-start shadow-sm flex flex-col justify-between relative"
-                          >
-                            <div className="flex items-center justify-between border-b border-white/[0.06] pb-2.5">
-                              <span className="font-mono text-xl font-black text-blue-400">
-                                {st.num}
-                              </span>
-                              <div className="w-2.5 h-2.5 rounded-full bg-[#091322] border-2 border-blue-400 flex items-center justify-center">
-                                <div className="w-1 h-1 rounded-full bg-blue-400" />
+                      {/* MOBILE & TABLET SEQUENTIAL PIPELINE TIMELINE (01 ↓ 02 ↓ 03 ↓ 04 ↓ 05) */}
+                      <div className="lg:hidden relative z-10">
+                        {/* Luminous Vertical Connecting Pipeline Axis */}
+                        <div 
+                          className={`absolute top-5 bottom-5 w-[2px] bg-gradient-to-b from-blue-500 via-blue-500/50 to-blue-500/80 ${
+                            lang === 'fa' ? 'right-[20px]' : 'left-[20px]'
+                          }`} 
+                        />
+
+                        <div className="space-y-3.5 sm:space-y-4">
+                          {workflowSteps.map((st) => (
+                            <div 
+                              key={st.num} 
+                              className={`relative flex items-start gap-3.5 sm:gap-4 ${
+                                lang === 'fa' ? 'pr-0' : 'pl-0'
+                              }`}
+                            >
+                              {/* Step Number Node Marker */}
+                              <div className="relative z-10 w-[42px] h-[42px] min-w-[42px] min-h-[42px] rounded-full bg-[#091322] border-2 border-blue-400 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(59,130,246,0.4)]">
+                                <span className="font-mono text-[13px] font-black text-blue-300">
+                                  {st.num}
+                                </span>
+                              </div>
+
+                              {/* Step Card */}
+                              <div className="flex-1 bg-[#091322] border border-white/[0.08] hover:border-blue-500/30 p-4 sm:p-5 rounded-[12px] text-start shadow-sm transition-colors">
+                                <h4 className="text-[14.5px] sm:text-[15.5px] font-bold text-white leading-snug mb-1">
+                                  {lang === 'fa' ? st.titleFa : st.titleEn}
+                                </h4>
+                                <p className="text-[12.5px] sm:text-[13px] text-slate-400 font-normal leading-relaxed">
+                                  {lang === 'fa' ? st.descFa : st.descEn}
+                                </p>
                               </div>
                             </div>
-                            <div>
-                              <h4 className="text-[15px] font-bold text-white leading-snug mb-1.5">
-                                {lang === 'fa' ? st.titleFa : st.titleEn}
-                              </h4>
-                              <p className="text-[13px] text-slate-400 font-normal leading-relaxed">
-                                {lang === 'fa' ? st.descFa : st.descEn}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
                     </div>
                   );
@@ -3265,19 +3302,19 @@ export default function App() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-              className="bg-slate-50 border-t border-b border-slate-200/80 py-20 lg:py-24 select-none"
+              className="bg-slate-50 py-12 sm:py-16 lg:py-24 border-b border-slate-200/80 select-none"
             >
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
                 
                 {/* Section Header */}
-                <div className="space-y-3 text-start max-w-2xl">
-                  <div className="text-blue-600 text-[13px] font-bold uppercase tracking-widest font-mono">
+                <div className="space-y-2.5 sm:space-y-3 text-start max-w-2xl">
+                  <div className="text-blue-600 text-[12px] sm:text-[13px] font-bold uppercase tracking-widest font-mono">
                     {lang === 'fa' ? 'استانداردهای بین‌المللی و تضمین کیفیت' : 'QUALITY ASSURANCE & STANDARDS'}
                   </div>
-                  <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-slate-900 tracking-tight leading-[1.2]">
+                  <h2 className="text-2xl sm:text-3xl lg:text-[40px] font-bold text-slate-900 tracking-tight leading-[1.25] sm:leading-[1.2]">
                     {lang === 'fa' ? 'چرا کاسپین صنعت زال؟ تضمین بالاترین سطح استاندارد و اعتماد مهندسی' : 'Why Caspian Sanat Zal? Engineering Standards & Verification'}
                   </h2>
-                  <p className="text-[15px] sm:text-[16px] text-slate-600 leading-relaxed font-normal">
+                  <p className="text-[14px] sm:text-[16px] text-slate-600 leading-relaxed font-normal">
                     {lang === 'fa' 
                       ? 'انطباق کامل با مراجع بین‌المللی ASME، DIN، ISO و تاییدیه رسمی در وندورلیست صنایع نفت، گاز، نیروگاهی و آب کشور'
                       : 'Strict compliance with international engineering codes, 100% hydrostatic testing, and accredited vendor-list qualifications.'}
@@ -3285,62 +3322,62 @@ export default function App() {
                 </div>
 
                 {/* 4 Elevated Credibility Pillar Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                  <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[14px] p-6 shadow-[0_2px_12px_rgba(15,23,42,0.02)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.05)] hover:-translate-y-1 transition-all duration-300 ease-out space-y-3.5 text-start">
-                    <div className="w-11 h-11 rounded-[10px] bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                  <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[14px] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.02)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.05)] hover:-translate-y-1 transition-all duration-300 ease-out space-y-3 text-start">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
                       <CheckCircle className="w-5 h-5" />
                     </div>
                     <div className="space-y-1.5">
                       <div className="text-[11px] text-slate-400 font-mono font-bold uppercase tracking-wider">ISO 9001:2015</div>
-                      <h4 className="text-[16px] font-bold text-slate-900 leading-snug">
+                      <h4 className="text-[15.5px] sm:text-[16px] font-bold text-slate-900 leading-snug">
                         {lang === 'fa' ? 'مدیریت کیفیت بین‌المللی' : 'Quality Management'}
                       </h4>
-                      <p className="text-[13px] text-slate-600 font-normal leading-relaxed">
+                      <p className="text-[12.5px] sm:text-[13px] text-slate-600 font-normal leading-relaxed">
                         {lang === 'fa' ? 'ممیزی شده توسط TÜV NORD آلمان جهت تضمین کیفیت پایدار فرآیند ساخت' : 'Certified by TÜV NORD Germany ensuring consistent fabrication standards.'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[14px] p-6 shadow-[0_2px_12px_rgba(15,23,42,0.02)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.05)] hover:-translate-y-1 transition-all duration-300 ease-out space-y-3.5 text-start">
-                    <div className="w-11 h-11 rounded-[10px] bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                  <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[14px] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.02)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.05)] hover:-translate-y-1 transition-all duration-300 ease-out space-y-3 text-start">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-emerald-50 border border-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
                       <ShieldCheck className="w-5 h-5" />
                     </div>
                     <div className="space-y-1.5">
                       <div className="text-[11px] text-slate-400 font-mono font-bold uppercase tracking-wider">ISO 14001 & 45001</div>
-                      <h4 className="text-[16px] font-bold text-slate-900 leading-snug">
+                      <h4 className="text-[15.5px] sm:text-[16px] font-bold text-slate-900 leading-snug">
                         {lang === 'fa' ? 'ایمنی و محیط زیست (HSE)' : 'HSE & Safety Standards'}
                       </h4>
-                      <p className="text-[13px] text-slate-600 font-normal leading-relaxed">
+                      <p className="text-[12.5px] sm:text-[13px] text-slate-600 font-normal leading-relaxed">
                         {lang === 'fa' ? 'الزامات کامل بهداشت شغلی، ایمنی و استانداردهای زیست‌محیطی' : 'Rigorous occupational safety and zero-waste environmental protocols.'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[14px] p-6 shadow-[0_2px_12px_rgba(15,23,42,0.02)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.05)] hover:-translate-y-1 transition-all duration-300 ease-out space-y-3.5 text-start">
-                    <div className="w-11 h-11 rounded-[10px] bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                  <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[14px] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.02)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.05)] hover:-translate-y-1 transition-all duration-300 ease-out space-y-3 text-start">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                       <Award className="w-5 h-5" />
                     </div>
                     <div className="space-y-1.5">
                       <div className="text-[11px] text-slate-400 font-mono font-bold uppercase tracking-wider">ISIRI 3089 / 14427</div>
-                      <h4 className="text-[16px] font-bold text-slate-900 leading-snug">
+                      <h4 className="text-[15.5px] sm:text-[16px] font-bold text-slate-900 leading-snug">
                         {lang === 'fa' ? 'نشان استاندارد ملی ایران' : 'National ISIRI Standard'}
                       </h4>
-                      <p className="text-[13px] text-slate-600 font-normal leading-relaxed">
+                      <p className="text-[12.5px] sm:text-[13px] text-slate-600 font-normal leading-relaxed">
                         {lang === 'fa' ? 'تاییدیه رسمی وندورلیست مهندسی آب و فاضلاب، نفت، گاز و پتروشیمی' : 'Accredited by national petroleum and industrial water authorities.'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[14px] p-6 shadow-[0_2px_12px_rgba(15,23,42,0.02)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.05)] hover:-translate-y-1 transition-all duration-300 ease-out space-y-3.5 text-start">
-                    <div className="w-11 h-11 rounded-[10px] bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                  <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[14px] p-5 sm:p-6 shadow-[0_2px_12px_rgba(15,23,42,0.02)] hover:shadow-[0_8px_24px_rgba(15,23,42,0.05)] hover:-translate-y-1 transition-all duration-300 ease-out space-y-3 text-start">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
                       <Settings className="w-5 h-5" />
                     </div>
                     <div className="space-y-1.5">
                       <div className="text-[11px] text-slate-400 font-mono font-bold uppercase tracking-wider">ASME & DIN COMPLIANCE</div>
-                      <h4 className="text-[16px] font-bold text-slate-900 leading-snug">
+                      <h4 className="text-[15.5px] sm:text-[16px] font-bold text-slate-900 leading-snug">
                         {lang === 'fa' ? 'متالورژی و استانداردهای جهانی' : 'Global Metallurgy Codes'}
                       </h4>
-                      <p className="text-[13px] text-slate-600 font-normal leading-relaxed">
+                      <p className="text-[12.5px] sm:text-[13px] text-slate-600 font-normal leading-relaxed">
                         {lang === 'fa' ? 'تولید منطبق بر استانداردهای ASME B36.10M، ASTM A106 و DIN 8074' : 'Fabrication compliant with ASTM, ASME, and DIN pressure specs.'}
                       </p>
                     </div>
@@ -3348,45 +3385,45 @@ export default function App() {
                 </div>
 
                 {/* 3 High-Impact Trust Metric Cards */}
-                <div className="bg-white border border-slate-200 rounded-[18px] p-6 sm:p-8 shadow-[0_2px_12px_rgba(15,23,42,0.02)]">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x rtl:md:divide-x-reverse divide-slate-100">
-                    <div className="flex items-start gap-4 pt-4 md:pt-0 first:pt-0 text-start">
-                      <div className="w-11 h-11 rounded-[10px] bg-slate-100 flex items-center justify-center text-slate-800 shrink-0 font-mono font-bold text-sm">
+                <div className="bg-white border border-slate-200 rounded-[16px] sm:rounded-[18px] p-4 sm:p-6 lg:p-8 shadow-[0_2px_12px_rgba(15,23,42,0.02)]">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 divide-y md:divide-y-0 md:divide-x rtl:md:divide-x-reverse divide-slate-100">
+                    <div className="flex items-start gap-3.5 sm:gap-4 pt-4 md:pt-0 first:pt-0 text-start">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-slate-100 flex items-center justify-center text-slate-800 shrink-0 font-mono font-bold text-sm">
                         100%
                       </div>
                       <div className="space-y-1">
-                        <h4 className="text-[15px] font-bold text-slate-900 leading-snug">
+                        <h4 className="text-[14.5px] sm:text-[15px] font-bold text-slate-900 leading-snug">
                           {lang === 'fa' ? 'تست غیرمخرب التراسونیک (NDT)' : '100% Ultrasonic Flaw Testing'}
                         </h4>
-                        <p className="text-[13px] text-slate-600 font-normal leading-relaxed">
+                        <p className="text-[12.5px] sm:text-[13px] text-slate-600 font-normal leading-relaxed">
                           {lang === 'fa' ? 'آزمون هیدرواستاتیک و التراسونیک کامل برای تضمین استحکام در فشارهای بحرانی' : 'Continuous ultrasonic inspection preventing internal structural defects.'}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-4 pt-4 md:pt-0 md:px-4 lg:px-6 text-start">
-                      <div className="w-11 h-11 rounded-[10px] bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
+                    <div className="flex items-start gap-3.5 sm:gap-4 pt-4 md:pt-0 md:px-4 lg:px-6 text-start">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
                         <Factory className="w-5 h-5 text-slate-700" />
                       </div>
                       <div className="space-y-1">
-                        <h4 className="text-[15px] font-bold text-slate-900 leading-snug">
+                        <h4 className="text-[14.5px] sm:text-[15px] font-bold text-slate-900 leading-snug">
                           {lang === 'fa' ? 'آزمایشگاه تخصصی متالورژی' : 'Metallurgical Testing Lab'}
                         </h4>
-                        <p className="text-[13px] text-slate-600 font-normal leading-relaxed">
+                        <p className="text-[12.5px] sm:text-[13px] text-slate-600 font-normal leading-relaxed">
                           {lang === 'fa' ? 'تجهیزات مدرن اسپکترومتری، سختی‌سنجی و بررسی میکروسکوپی ساختار فلز' : 'Advanced spectrometry, tensile yield audits, and chemical verification.'}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-start gap-4 pt-4 md:pt-0 md:pr-0 md:pl-4 lg:pl-6 rtl:md:pl-0 rtl:md:pr-4 rtl:lg:pr-6 text-start">
-                      <div className="w-11 h-11 rounded-[10px] bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
+                    <div className="flex items-start gap-3.5 sm:gap-4 pt-4 md:pt-0 md:pr-0 md:pl-4 lg:pl-6 rtl:md:pl-0 rtl:md:pr-4 rtl:lg:pr-6 text-start">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[10px] bg-slate-100 flex items-center justify-center text-slate-700 shrink-0">
                         <FileText className="w-5 h-5 text-slate-700" />
                       </div>
                       <div className="space-y-1">
-                        <h4 className="text-[15px] font-bold text-slate-900 leading-snug">
+                        <h4 className="text-[14.5px] sm:text-[15px] font-bold text-slate-900 leading-snug">
                           {lang === 'fa' ? 'شناسنامه و ردیابی کامل محموله' : 'Mill Test Certificate (MTC)'}
                         </h4>
-                        <p className="text-[13px] text-slate-600 font-normal leading-relaxed">
+                        <p className="text-[12.5px] sm:text-[13px] text-slate-600 font-normal leading-relaxed">
                           {lang === 'fa' ? 'ارائه گواهینامه معتبر بازرسی و برچسب پارت نامبر متالورژیکی اختصاصی' : 'Full traceability logs and certified MTC issued with every delivery.'}
                         </p>
                       </div>
@@ -3401,10 +3438,10 @@ export default function App() {
                       setCurrentPage('certifications');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="h-[44px] px-6 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 text-[15px] font-semibold rounded-[10px] shadow-xs transition-all duration-300 ease-out flex items-center gap-2 cursor-pointer active:scale-[0.98]"
+                    className="h-[44px] min-h-[44px] w-full sm:w-auto px-6 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 text-[14px] sm:text-[15px] font-semibold rounded-[10px] shadow-xs transition-all duration-300 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] touch-manipulation"
                   >
                     <span>{lang === 'fa' ? 'مشاهده تمامی گواهینامه‌ها و مستندات رسمی' : 'View All Engineering Certifications & Accreditations'}</span>
-                    {lang === 'fa' ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                    {lang === 'fa' ? <ChevronLeft className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
                   </button>
                 </div>
 
@@ -3417,18 +3454,18 @@ export default function App() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-              className="bg-white py-20 lg:py-24 border-b border-slate-200/80 select-none"
+              className="bg-white py-12 sm:py-16 lg:py-24 border-b border-slate-200/80 select-none"
             >
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
                 
-                <div className="space-y-3 mb-12 sm:mb-14 text-start max-w-2xl">
-                  <div className="text-blue-600 text-[13px] font-bold uppercase tracking-widest font-mono">
+                <div className="space-y-2.5 sm:space-y-3 mb-8 sm:mb-12 text-start max-w-2xl">
+                  <div className="text-blue-600 text-[12px] sm:text-[13px] font-bold uppercase tracking-widest font-mono">
                     {lang === 'fa' ? 'پروژه شاخص مهندسی' : 'FEATURED CASE STUDY'}
                   </div>
-                  <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-slate-900 tracking-tight leading-[1.2]">
+                  <h2 className="text-2xl sm:text-3xl lg:text-[40px] font-bold text-slate-900 tracking-tight leading-[1.25] sm:leading-[1.2]">
                     {lang === 'fa' ? 'سوابق اجرایی در شرایط عملیاتی دشوار' : 'Piping Infrastructure Deployed in Real Conditions'}
                   </h2>
-                  <p className="text-[15px] sm:text-[16px] text-slate-600 leading-relaxed font-normal">
+                  <p className="text-[14px] sm:text-[16px] text-slate-600 leading-relaxed font-normal">
                     {lang === 'fa'
                       ? 'گزارش اجرای پروژه‌های استراتژیک ملی در حوزه‌های خطوط لوله انتقال پرفشار شهری و سیستم‌های تبادل حرارتی پالایشگاهی'
                       : 'Proven engineering execution of strategic infrastructure across municipal high-pressure loops and marine refinery cooling grids.'}
@@ -3439,11 +3476,11 @@ export default function App() {
                 {(() => {
                   const featProj = PROJECTS[0];
                   return (
-                    <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[18px] overflow-hidden shadow-[0_4px_20px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_32px_rgba(15,23,42,0.07)] transition-all duration-300 ease-out group">
+                    <div className="bg-white border border-slate-200 hover:border-slate-300 rounded-[16px] sm:rounded-[18px] overflow-hidden shadow-[0_4px_20px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_32px_rgba(15,23,42,0.07)] transition-all duration-300 ease-out group">
                       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
                         
                         {/* Project Image & Live Badges (5 cols) */}
-                        <div className="lg:col-span-5 relative bg-slate-950 min-h-[300px] lg:min-h-[460px] overflow-hidden">
+                        <div className="lg:col-span-5 relative bg-slate-950 min-h-[240px] sm:min-h-[300px] lg:min-h-[460px] overflow-hidden">
                           <img 
                             src={featProj.image} 
                             alt={lang === 'fa' ? featProj.titleFa : featProj.titleEn} 
@@ -3453,34 +3490,34 @@ export default function App() {
                           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent pointer-events-none" />
                           
                           {/* Client Badge */}
-                          <div className="absolute top-4 right-4 rtl:right-4 ltr:left-4 z-10 text-white text-[11px] font-mono bg-slate-950/85 backdrop-blur-md px-3.5 py-1.5 rounded-[10px] border border-white/10 shadow-sm">
+                          <div className="absolute top-3.5 right-3.5 rtl:right-3.5 ltr:left-3.5 z-10 text-white text-[11px] font-mono bg-slate-950/85 backdrop-blur-md px-3 py-1 rounded-[8px] border border-white/10 shadow-sm">
                             {lang === 'fa' ? `کارفرما: ${featProj.clientFa}` : `Client: ${featProj.clientEn}`}
                           </div>
 
                           {/* Location & Year Overlay Pill */}
-                          <div className="absolute bottom-4 right-4 rtl:right-4 ltr:left-4 z-10 flex items-center gap-2 text-white/90 text-xs font-mono">
-                            <span className="flex items-center gap-1.5 bg-black/60 backdrop-blur-xs px-3 py-1.5 rounded-[10px] border border-white/10">
+                          <div className="absolute bottom-3.5 right-3.5 rtl:right-3.5 ltr:left-3.5 z-10 flex items-center gap-2 text-white/90 text-xs font-mono">
+                            <span className="flex items-center gap-1.5 bg-black/60 backdrop-blur-xs px-2.5 py-1 rounded-[8px] border border-white/10">
                               <span className="w-2 h-2 rounded-full bg-emerald-400" />
                               {lang === 'fa' ? featProj.locationFa : featProj.locationEn}
                             </span>
-                            <span className="bg-black/60 backdrop-blur-xs px-3 py-1.5 rounded-[10px] border border-white/10 font-bold">
+                            <span className="bg-black/60 backdrop-blur-xs px-2.5 py-1 rounded-[8px] border border-white/10 font-bold">
                               {featProj.year}
                             </span>
                           </div>
                         </div>
 
                         {/* Project Narrative & Detailed Scope (7 cols) */}
-                        <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between space-y-6 text-start">
-                          <div className="space-y-4">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[10px] bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-mono font-bold">
+                        <div className="lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-between space-y-5 sm:space-y-6 text-start">
+                          <div className="space-y-3 sm:space-y-4">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[8px] bg-blue-50 text-blue-700 border border-blue-100 text-[11px] font-mono font-bold">
                               <span>ASME B36.10M / AWWA C200</span>
                             </div>
 
-                            <h3 className="text-2xl sm:text-[26px] font-bold text-slate-900 leading-snug">
+                            <h3 className="text-xl sm:text-2xl lg:text-[26px] font-bold text-slate-900 leading-snug">
                               {lang === 'fa' ? featProj.titleFa : featProj.titleEn}
                             </h3>
 
-                            <p className="text-[14px] sm:text-[15px] text-slate-600 leading-relaxed font-normal">
+                            <p className="text-[13.5px] sm:text-[15px] text-slate-600 leading-relaxed font-normal">
                               {lang === 'fa' 
                                 ? 'طراحی، تولید و تامین ۱۸ کیلومتر لوله کربن استیل مقاوم به قطر ۱۲۰۰ میلیمتر مجهز به ۳ لایه پوشش اپوکسی بهداشتی داخلی و عایق ضد خوردگی خارجی، جهت تقویت پایدار فشار شبکه آبرسانی با تست هیدرواستاتیک ۴۰ بار.'
                                 : featProj.descriptionEn}
@@ -3488,22 +3525,22 @@ export default function App() {
                           </div>
 
                           {/* Technical Scope Grid */}
-                          <div className="space-y-2.5 pt-4 border-t border-slate-100">
+                          <div className="space-y-2.5 pt-3.5 border-t border-slate-100">
                             <span className="text-[11px] text-slate-400 font-bold uppercase tracking-wider font-mono block">
                               {lang === 'fa' ? 'مشخصات فنی و دامنه مهندسی پروژه' : 'Engineering Specifications & Scope'}
                             </span>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                              <div className="p-3.5 rounded-[10px] bg-slate-50 border border-slate-200/80 space-y-0.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                              <div className="p-3 sm:p-3.5 rounded-[10px] bg-slate-50 border border-slate-200/80 space-y-0.5">
                                 <span className="text-[11px] text-slate-400 font-mono block">{lang === 'fa' ? 'قطر خارجی اسمی' : 'Outer Diameter'}</span>
-                                <span className="text-[13px] font-bold text-slate-800 font-mono">{lang === 'fa' ? '۱۲۰۰ میلیمتر (۴۸ اینچ)' : '1200mm (48" OD)'}</span>
+                                <span className="text-[12.5px] sm:text-[13px] font-bold text-slate-800 font-mono">{lang === 'fa' ? '۱۲۰۰ میلیمتر (۴۸ اینچ)' : '1200mm (48" OD)'}</span>
                               </div>
-                              <div className="p-3.5 rounded-[10px] bg-slate-50 border border-slate-200/80 space-y-0.5">
+                              <div className="p-3 sm:p-3.5 rounded-[10px] bg-slate-50 border border-slate-200/80 space-y-0.5">
                                 <span className="text-[11px] text-slate-400 font-mono block">{lang === 'fa' ? 'فشار آزمون میدانی' : 'Hydrostatic Test'}</span>
-                                <span className="text-[13px] font-bold text-slate-800 font-mono">{lang === 'fa' ? '۴۰ بار هیدرواستاتیک' : '40 Bar Proof'}</span>
+                                <span className="text-[12.5px] sm:text-[13px] font-bold text-slate-800 font-mono">{lang === 'fa' ? '۴۰ بار هیدرواستاتیک' : '40 Bar Proof'}</span>
                               </div>
-                              <div className="p-3.5 rounded-[10px] bg-slate-50 border border-slate-200/80 space-y-0.5">
+                              <div className="p-3 sm:p-3.5 rounded-[10px] bg-slate-50 border border-slate-200/80 space-y-0.5">
                                 <span className="text-[11px] text-slate-400 font-mono block">{lang === 'fa' ? 'پوشش محافظتی' : 'Lining & Coating'}</span>
-                                <span className="text-[13px] font-bold text-slate-800 font-mono">{lang === 'fa' ? 'اپوکسی ۳ لایه بهداشتی' : '3-Layer Epoxy'}</span>
+                                <span className="text-[12.5px] sm:text-[13px] font-bold text-slate-800 font-mono">{lang === 'fa' ? 'اپوکسی ۳ لایه بهداشتی' : '3-Layer Epoxy'}</span>
                               </div>
                             </div>
                           </div>
@@ -3515,13 +3552,13 @@ export default function App() {
                                 setCurrentPage('projects');
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
-                              className="h-[44px] px-6 bg-slate-900 hover:bg-blue-600 text-white text-[15px] font-semibold rounded-[10px] transition-all duration-300 ease-out shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.2)] flex items-center gap-2.5 cursor-pointer group active:scale-[0.98]"
+                              className="h-[44px] min-h-[44px] w-full sm:w-auto px-6 bg-slate-900 hover:bg-blue-600 text-white text-[14px] sm:text-[15px] font-semibold rounded-[10px] transition-all duration-300 ease-out shadow-[0_2px_10px_rgba(15,23,42,0.06)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.2)] flex items-center justify-center gap-2.5 cursor-pointer group active:scale-[0.98] touch-manipulation"
                             >
                               <span>{lang === 'fa' ? 'مشاهده مستندات فنی و کلیه پروژه‌ها' : 'View Case Study Details & All Projects'}</span>
                               {lang === 'fa' ? (
-                                <ChevronLeft className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:-translate-x-1 transition-transform duration-300 ease-out" />
+                                <ChevronLeft className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:-translate-x-1 transition-transform duration-300 ease-out shrink-0" />
                               ) : (
-                                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:translate-x-1 transition-transform duration-300 ease-out" />
+                                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:translate-x-1 transition-transform duration-300 ease-out shrink-0" />
                               )}
                             </button>
                           </div>
@@ -3541,19 +3578,19 @@ export default function App() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-              className="bg-slate-50 border-t border-b border-slate-200/80 py-20 lg:py-24 select-none"
+              className="bg-slate-50 border-t border-b border-slate-200/80 py-12 sm:py-16 lg:py-24 select-none"
             >
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-12" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
                 
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 text-start">
-                  <div className="space-y-3 max-w-2xl">
-                    <div className="text-blue-600 text-[13px] font-bold uppercase tracking-widest font-mono">
+                  <div className="space-y-2.5 sm:space-y-3 max-w-2xl">
+                    <div className="text-blue-600 text-[12px] sm:text-[13px] font-bold uppercase tracking-widest font-mono">
                       {lang === 'fa' ? 'مرکز دانش و مقالات تخصصی' : 'TECHNICAL KNOWLEDGE & ENGINEERING INSIGHTS'}
                     </div>
-                    <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-bold text-slate-900 tracking-tight leading-[1.2]">
+                    <h2 className="text-2xl sm:text-3xl lg:text-[40px] font-bold text-slate-900 tracking-tight leading-[1.25] sm:leading-[1.2]">
                       {lang === 'fa' ? 'مرجع مقالات و استانداردهای مهندسی پایپینگ' : 'Engineering Knowledge Center & Guides'}
                     </h2>
-                    <p className="text-[15px] sm:text-[16px] text-slate-600 leading-relaxed font-normal">
+                    <p className="text-[14px] sm:text-[16px] text-slate-600 leading-relaxed font-normal">
                       {lang === 'fa'
                         ? 'راهنماهای محاسباتی، استانداردهای متالورژی و تحلیل‌های تخصصی انتقال سیالات'
                         : 'Computational guides, metallurgical analysis, and fluid dynamics standards.'}
@@ -3565,7 +3602,7 @@ export default function App() {
                       setActiveArticle(null);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="h-[44px] px-6 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 text-[15px] font-semibold rounded-[10px] shadow-xs transition-all duration-300 ease-out flex items-center gap-2 cursor-pointer active:scale-[0.98] shrink-0"
+                    className="h-[44px] min-h-[44px] w-full md:w-auto px-6 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 text-[14px] sm:text-[15px] font-semibold rounded-[10px] shadow-xs transition-all duration-300 ease-out flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shrink-0 touch-manipulation"
                   >
                     <span>{lang === 'fa' ? 'مشاهده همه مقالات' : 'View All Articles'}</span>
                     {lang === 'fa' ? <ChevronLeft className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
@@ -3573,17 +3610,33 @@ export default function App() {
                 </div>
 
                 {/* Equal-Size 3-Column Technical Articles Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 lg:gap-8 items-stretch">
                   {ARTICLES_DATA.slice(0, 3).map((art) => {
                     const catInfo = ARTICLE_CATEGORIES.find(c => c.id === art.category);
 
                     return (
                       <article 
                         key={art.id} 
-                        className="bg-white border border-slate-200 hover:border-slate-300 rounded-[14px] overflow-hidden shadow-[0_2px_12px_rgba(15,23,42,0.03)] hover:shadow-[0_10px_28px_rgba(15,23,42,0.07)] hover:-translate-y-1 transition-all duration-300 ease-out flex flex-col group text-start"
+                        onClick={() => {
+                          setActiveArticle(art);
+                          setCurrentPage('articles');
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setActiveArticle(art);
+                            setCurrentPage('articles');
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }
+                        }}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={lang === 'fa' ? art.titleFa : art.titleEn}
+                        className="bg-white border border-slate-200 hover:border-blue-500/80 rounded-[14px] overflow-hidden shadow-[0_2px_12px_rgba(15,23,42,0.03)] hover:shadow-[0_12px_32px_rgba(37,99,235,0.12)] hover:-translate-y-1.5 transition-all duration-300 ease-out flex flex-col group text-start cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                       >
                         {/* 1. Image with Standard Ratio */}
-                        <div className="h-48 sm:h-52 relative overflow-hidden bg-slate-950 shrink-0">
+                        <div className="h-44 sm:h-52 relative overflow-hidden bg-slate-950 shrink-0">
                           <img 
                             src={art.image} 
                             alt={lang === 'fa' ? art.titleFa : art.titleEn} 
@@ -3596,20 +3649,20 @@ export default function App() {
                         </div>
 
                         {/* 2. Card Body */}
-                        <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
-                          <div className="space-y-2.5">
+                        <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
+                          <div className="space-y-2 sm:space-y-2.5">
                             {/* Category Indicator */}
-                            <div className="text-[12px] font-mono font-bold text-blue-600 uppercase tracking-wider">
+                            <div className="text-[11.5px] sm:text-[12px] font-mono font-bold text-blue-600 uppercase tracking-wider">
                               {lang === 'fa' ? catInfo?.labelFa : catInfo?.labelEn}
                             </div>
 
                             {/* Article Title */}
-                            <h3 className="text-[18px] sm:text-[19px] font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
+                            <h3 className="text-[17px] sm:text-[19px] font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
                               {lang === 'fa' ? art.titleFa : art.titleEn}
                             </h3>
 
                             {/* Short Description */}
-                            <p className="text-[14px] text-slate-600 leading-relaxed font-normal line-clamp-2">
+                            <p className="text-[13px] sm:text-[14px] text-slate-600 leading-relaxed font-normal line-clamp-2">
                               {lang === 'fa' ? art.summaryFa : art.summaryEn}
                             </p>
                           </div>
@@ -3623,17 +3676,12 @@ export default function App() {
                             </div>
 
                             {/* Read Article Link */}
-                            <button 
-                              onClick={() => {
-                                setActiveArticle(art);
-                                setCurrentPage('articles');
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
-                              className="text-[14px] font-semibold text-blue-600 group-hover:text-blue-700 flex items-center gap-1.5 cursor-pointer hover:underline"
+                            <div 
+                              className="text-[13.5px] sm:text-[14px] font-semibold text-blue-600 group-hover:text-blue-700 flex items-center gap-1.5 group-hover:underline min-h-[36px]"
                             >
                               <span>{lang === 'fa' ? 'مطالعه مقاله تخصصی' : 'Read Technical Article'}</span>
-                              {lang === 'fa' ? <ChevronLeft className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
-                            </button>
+                              {lang === 'fa' ? <ChevronLeft className="w-4 h-4 shrink-0 transition-transform group-hover:-translate-x-1" /> : <ChevronRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-1" />}
+                            </div>
                           </div>
                         </div>
                       </article>
@@ -3650,13 +3698,13 @@ export default function App() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.4, ease: "easeOut" }}
-              className="bg-white pt-10 sm:pt-14 pb-14 sm:pb-20 select-none" 
+              className="bg-white pt-8 sm:pt-12 pb-12 sm:pb-18 select-none" 
               dir={lang === 'fa' ? 'rtl' : 'ltr'}
             >
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Contained Corporate Closing Module */}
-                <div className="bg-[#070E1A] border border-[#172A46] rounded-[14px] p-6 sm:p-8 lg:p-9 shadow-[0_4px_24px_rgba(0,0,0,0.06)] relative overflow-hidden">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-8">
+                <div className="bg-[#070E1A] border border-[#172A46] rounded-[14px] p-5 sm:p-8 lg:p-9 shadow-[0_4px_24px_rgba(0,0,0,0.06)] relative overflow-hidden">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6 lg:gap-8">
                     {/* Right/Top: Headline & Supporting Description */}
                     <div className="space-y-1.5 max-w-2xl text-start">
                       <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight leading-snug">
@@ -3672,14 +3720,15 @@ export default function App() {
                     </div>
 
                     {/* Left/Bottom: Action Buttons with Clear Hierarchy */}
-                    <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
+                    <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full lg:w-auto">
                       {/* Primary Dominant Action */}
                       <button
                         onClick={() => {
-                          setCurrentPage('order');
+                          setConfiguratorInitialStep('application');
+                          setCurrentPage('configurator');
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className="h-[42px] px-6 bg-blue-600 hover:bg-blue-500 text-white text-[14px] font-semibold rounded-[10px] shadow-[0_2px_12px_rgba(37,99,235,0.3)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] w-full sm:w-auto"
+                        className="h-[44px] min-h-[44px] px-6 bg-blue-600 hover:bg-blue-500 text-white text-[14px] font-semibold rounded-[10px] shadow-[0_2px_12px_rgba(37,99,235,0.3)] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] w-full sm:w-auto touch-manipulation"
                       >
                         <span>{lang === 'fa' ? 'شروع پروژه مهندسی' : 'Start Engineering Project'}</span>
                         {lang === 'fa' ? <ChevronLeft className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
@@ -3691,7 +3740,7 @@ export default function App() {
                           setCurrentPage('contact');
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className="h-[42px] px-5 bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white border border-white/15 hover:border-white/30 text-[14px] font-medium rounded-[10px] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] w-full sm:w-auto"
+                        className="h-[44px] min-h-[44px] px-5 bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white border border-white/15 hover:border-white/30 text-[14px] font-medium rounded-[10px] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] w-full sm:w-auto touch-manipulation"
                       >
                         <span>{lang === 'fa' ? 'درخواست مشاوره' : 'Request Consultation'}</span>
                       </button>
@@ -3838,10 +3887,11 @@ export default function App() {
                   <Search className={`absolute ${lang === 'fa' ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none`} />
                   <input 
                     type="text" 
+                    dir={lang === 'fa' ? 'rtl' : 'ltr'}
                     placeholder={lang === 'fa' ? 'جستجوی محصول، استاندارد فنی، متریال...' : 'Search products, DIN/ISO standards...'} 
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full bg-white border border-slate-200 text-slate-800 placeholder-slate-400 rounded-lg h-10 text-xs focus:ring-2 focus:ring-[#123F8A]/15 focus:border-[#123F8A] outline-none shadow-2xs transition ${lang === 'fa' ? 'pr-9 pl-8' : 'pl-9 pr-8'}`} 
+                    className={`w-full bg-white border border-slate-200 text-slate-800 placeholder-slate-400 rounded-lg h-10 text-xs focus:ring-2 focus:ring-[#123F8A]/15 focus:border-[#123F8A] outline-none shadow-2xs transition ${lang === 'fa' ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8 text-left'}`} 
                   />
                   {searchQuery && (
                     <button 
@@ -3986,10 +4036,11 @@ export default function App() {
                       <Search className={`absolute ${lang === 'fa' ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none`} />
                       <input 
                         type="text" 
+                        dir={lang === 'fa' ? 'rtl' : 'ltr'}
                         placeholder={lang === 'fa' ? 'جستجوی محصول، استاندارد فنی (DIN/ISO/ASTM)، متریال...' : 'Search products, DIN/ISO standards, materials...'} 
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className={`w-full bg-slate-50/80 hover:bg-slate-50 focus:bg-white border border-slate-200/90 text-slate-800 placeholder-slate-400 rounded-lg h-9.5 text-xs focus:ring-2 focus:ring-[#123F8A]/15 focus:border-[#123F8A] outline-none transition ${lang === 'fa' ? 'pr-9 pl-8' : 'pl-9 pr-8'}`} 
+                        className={`w-full bg-slate-50/80 hover:bg-slate-50 focus:bg-white border border-slate-200/90 text-slate-800 placeholder-slate-400 rounded-lg h-9.5 text-xs focus:ring-2 focus:ring-[#123F8A]/15 focus:border-[#123F8A] outline-none transition ${lang === 'fa' ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8 text-left'}`} 
                       />
                       {searchQuery && (
                         <button 
@@ -4652,6 +4703,12 @@ export default function App() {
             PRODUCTS={PRODUCTS}
             initialStep={configuratorInitialStep}
             triggerAlert={triggerAlert}
+            editingCartItemId={editingCartItemId}
+            onReturnToProforma={() => {
+              setEditingCartItemId(null);
+              setCurrentPage('cart');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 
@@ -4717,9 +4774,10 @@ export default function App() {
               {/* Responsive Side Image with proper aspect ratio and shadow */}
               <div className="lg:col-span-5 relative rounded-2xl overflow-hidden shadow-xl h-[200px] sm:h-[300px] lg:h-[400px] bg-slate-900 border border-slate-200/60 flex flex-col p-1 w-full">
                 <img 
-                  src="/src/assets/images/caspian_factory_tech_1782071645131.jpg" 
-                  alt="Automatic chemical pipeline fabrication plants" 
+                  src="/src/assets/images/factory_extrusion_line.jpg" 
+                  alt={lang === 'fa' ? 'خطوط اکستروژن پیوسته و تولید اتوماتیک لوله‌های صنعتی کارخانه کاسپین صنعت زال' : 'Automated Continuous Pipe Extrusion & Fabrication Line at Caspian Sanat Zal'} 
                   className="w-full h-full object-cover rounded-xl"
+                  loading="lazy"
                 />
               </div>
             </div>
@@ -5027,17 +5085,31 @@ export default function App() {
                               key={art.id} 
                               initial={{ opacity: 0, y: 15 }}
                               animate={{ opacity: 1, y: 0 }}
-                              className="bg-white border border-slate-200/80 hover:border-blue-500 rounded-xl overflow-hidden flex flex-col group shadow-sm hover:shadow-md transition-all duration-300"
+                              onClick={() => {
+                                setActiveArticle(art);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  setActiveArticle(art);
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }
+                              }}
+                              tabIndex={0}
+                              role="button"
+                              aria-label={lang === 'fa' ? art.titleFa : art.titleEn}
+                              className="bg-white border border-slate-200/80 hover:border-blue-500 rounded-xl overflow-hidden flex flex-col group shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-start"
                             >
                               {/* Aspect-ratio and cover image container */}
                               <div className="aspect-[16/10] relative overflow-hidden bg-slate-950">
-                                <div className="absolute top-2.5 right-2.5 z-10 bg-slate-950/80 border border-slate-800 text-sky-400 font-extrabold px-2 py-0.5 rounded text-[9px] uppercase tracking-wide">
+                                <div className="absolute top-2.5 right-2.5 rtl:right-2.5 ltr:left-2.5 z-10 bg-slate-950/80 border border-slate-800 text-sky-400 font-extrabold px-2 py-0.5 rounded text-[9px] uppercase tracking-wide">
                                   {lang === 'fa' ? catInfo?.labelFa : catInfo?.labelEn}
                                 </div>
                                 <img 
                                   src={art.image} 
                                   alt={lang === 'fa' ? art.titleFa : art.titleEn} 
-                                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-all duration-500"
+                                  className="w-full h-full object-cover group-hover:scale-[1.04] transition-all duration-500"
                                   loading="lazy"
                                 />
                               </div>
@@ -5056,7 +5128,7 @@ export default function App() {
                                       <span>{lang === 'fa' ? art.readTimeFa : art.readTimeEn}</span>
                                     </span>
                                   </div>
-                                  <h3 className="text-sm sm:text-base font-black text-slate-900 group-hover:text-blue-500 leading-snug transition-colors line-clamp-2">
+                                  <h3 className="text-sm sm:text-base font-black text-slate-900 group-hover:text-blue-600 leading-snug transition-colors line-clamp-2">
                                     {lang === 'fa' ? art.titleFa : art.titleEn}
                                   </h3>
                                   <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed font-light">
@@ -5064,16 +5136,12 @@ export default function App() {
                                   </p>
                                 </div>
 
-                                <button 
-                                  onClick={() => {
-                                    setActiveArticle(art);
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                                  }}
-                                  className="text-xs font-bold text-sky-600 group-hover:text-blue-700 flex items-center gap-1.5 self-start rtl:self-start ltr:self-start cursor-pointer hover:underline mt-2"
+                                <div 
+                                  className="text-xs font-bold text-sky-600 group-hover:text-blue-700 flex items-center gap-1.5 self-start rtl:self-start ltr:self-start group-hover:underline mt-2"
                                 >
                                   <span>{lang === 'fa' ? 'مطالعه مقاله تخصصی کامل' : 'Read Full Standard Article'}</span>
-                                  {lang === 'fa' ? <ChevronLeft className="w-3.5 h-3.5 shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0" />}
-                                </button>
+                                  {lang === 'fa' ? <ChevronLeft className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:-translate-x-1" /> : <ChevronRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-1" />}
+                                </div>
                               </div>
                             </motion.article>
                           );
@@ -5138,14 +5206,6 @@ export default function App() {
               // 2. ARTICLE DETAIL VIEW PAGE (REDESIGNED FOR ULTIMATE READABILITY)
               <div className="space-y-8 animate-fade-in text-slate-850" dir={lang === 'fa' ? 'rtl' : 'ltr'}>
                 
-                {/* STICKY READING PROGRESS BAR (Top of Page HUD layer) */}
-                <div className="fixed top-0 left-0 right-0 h-1.5 bg-slate-100 z-50 pointer-events-none">
-                  <div 
-                    className="h-full bg-sky-600 transition-all duration-100" 
-                    style={{ width: `${readingProgress}%` }}
-                  ></div>
-                </div>
-
                 {/* BREADCRUMBS & NAVIGATION CONTROLS */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-150">
                   <nav className="flex items-center gap-1.5 text-xs text-slate-400 font-medium">
@@ -5691,12 +5751,13 @@ export default function App() {
                         </label>
                         <input 
                           type="email" 
+                          dir="ltr"
                           value={contactEmail}
                           onChange={(e) => {
                             setContactEmail(e.target.value);
                           }}
                           placeholder="company@domain.com" 
-                          className="w-full h-11 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-[#3B82B6] focus:bg-white focus:ring-1 focus:ring-[#3B82B6]/20 rounded-xl px-4 py-2 text-xs outline-none transition-all duration-200 text-left ltr:text-left rtl:text-right"
+                          className="w-full h-11 bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-[#3B82B6] focus:bg-white focus:ring-1 focus:ring-[#3B82B6]/20 rounded-xl px-4 py-2 text-xs outline-none transition-all duration-200 text-left font-mono"
                         />
                       </div>
                     </div>
@@ -5709,8 +5770,11 @@ export default function App() {
                       <textarea 
                         value={contactProjectDescription}
                         onChange={(e) => setContactProjectDescription(e.target.value)}
+                        dir={lang === 'fa' ? 'rtl' : 'ltr'}
                         placeholder={lang === 'fa' ? 'پروژه، سوال یا نیاز خود را به صورت کامل شرح دهید...' : 'Describe your project, question, or requirements in detail...'} 
-                        className="w-full h-[180px] bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-[#3B82B6] focus:bg-white focus:ring-1 focus:ring-[#3B82B6]/20 rounded-xl px-4 py-3 text-xs outline-none transition-all duration-200 resize-none leading-relaxed"
+                        className={`w-full h-[180px] bg-slate-50 border border-slate-200 hover:border-slate-300 focus:border-[#3B82B6] focus:bg-white focus:ring-1 focus:ring-[#3B82B6]/20 rounded-xl px-4 py-3 text-xs outline-none transition-all duration-200 resize-none leading-relaxed ${
+                          lang === 'fa' ? 'text-right' : 'text-left'
+                        }`}
                       />
                     </div>
 
@@ -6459,13 +6523,6 @@ export default function App() {
                                         <Sliders className="w-3.5 h-3.5" />
                                       </button>
                                       <button
-                                        onClick={() => handleDuplicateItem(item.id)}
-                                        className="p-1.5 hover:bg-slate-100 text-slate-500 hover:text-slate-900 border border-slate-200 rounded transition cursor-pointer"
-                                        title={lang === 'fa' ? 'کپی‌برداری از ردیف' : 'Duplicate Line'}
-                                      >
-                                        <Copy className="w-3.5 h-3.5" />
-                                      </button>
-                                      <button
                                         onClick={() => setExpandedItems(prev => ({ ...prev, [item.id]: !prev[item.id] }))}
                                         className={`px-2 py-1 text-[10px] font-black uppercase rounded transition flex items-center gap-1 border cursor-pointer ${
                                           expandedItems[item.id] 
@@ -6632,13 +6689,6 @@ export default function App() {
                                     title={lang === 'fa' ? 'بارگذاری در شبیه‌ساز ۳D' : 'Open in 3D Twin'}
                                   >
                                     <Sliders className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    onClick={() => handleDuplicateItem(item.id)}
-                                    className="p-1.5 hover:bg-slate-100 text-slate-500 border border-slate-200 rounded transition cursor-pointer"
-                                    title={lang === 'fa' ? 'کپی‌برداری از ردیف' : 'Duplicate Line'}
-                                  >
-                                    <Copy className="w-3.5 h-3.5" />
                                   </button>
                                   <button
                                     onClick={() => {
@@ -7919,39 +7969,49 @@ export default function App() {
         </div>
       )}
 
-      {/* COMPACT ENTERPRISE MINIMAL FOOTER (4-COLUMN ARCHITECTURE, REDUCED HEIGHT) */}
+      {/* COMPACT ENTERPRISE INDUSTRIAL FOOTER (RESPONSIVE: MOBILE PRIORITY + 4-COLUMN DESKTOP) */}
       {currentPage !== 'configurator' && (
       <footer 
         dir={lang === 'fa' ? 'rtl' : 'ltr'}
-        className={`bg-[#030712] text-white border-t border-white/[0.08] relative z-10 select-none ${lang === 'fa' ? 'text-right font-sans' : 'text-left font-sans'}`}
+        className={`bg-[#050B14] text-slate-200 border-t border-white/[0.08] relative z-10 select-none ${lang === 'fa' ? 'text-right font-sans' : 'text-left font-sans'}`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-9">
           
-          {/* 4-COLUMN COMPACT GRID */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 items-start">
+          {/* ========================================================================= */}
+          {/* 1. MOBILE-OPTIMIZED ENTERPRISE FOOTER (PRIORITIZED MOBILE-FIRST HIERARCHY) */}
+          {/* ========================================================================= */}
+          <div className="block sm:hidden space-y-4">
             
-            {/* COLUMN 1: COMPANY */}
+            {/* 1 & 2 & 3: BRAND IDENTITY, DESCRIPTION & SOCIAL LINKS */}
             <div className="space-y-2.5">
-              <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentPage('home');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="flex items-center gap-2.5 text-start cursor-pointer group"
+                aria-label={lang === 'fa' ? 'رفتن به صفحه اصلی' : 'Go to Homepage'}
+              >
                 <img 
                   src="/src/assets/images/caspian_brand_logo_1784761818058.jpg" 
                   alt="Caspian Sanat Zaal Logo" 
-                  className="w-7 h-7 rounded-md object-contain bg-white p-0.5 border border-white/20 shrink-0" 
+                  className="w-9 h-9 rounded-md object-contain bg-white p-1 border border-white/20 group-hover:border-blue-400/50 transition-colors shrink-0 shadow-sm" 
                   referrerPolicy="no-referrer"
                 />
-                <span className="text-[14px] font-bold text-white leading-tight">
+                <span className="text-[16px] font-bold text-white group-hover:text-blue-300 transition-colors leading-tight">
                   {lang === 'fa' ? 'کاسپین صنعت زال' : 'Caspian Sanat Zal'}
                 </span>
-              </div>
+              </button>
               
-              <p className="text-[12px] text-slate-400 leading-relaxed font-normal">
+              <p className="text-[13px] text-slate-400 leading-relaxed font-normal">
                 {lang === 'fa' 
-                  ? 'طراحی و ساخت خطوط انتقال صنعتی سیالات و لوله‌های فشار قوی.'
+                  ? 'طراحی، تولید و مهندسی خطوط انتقال صنعتی سیالات و لوله‌های فشار قوی.'
                   : 'Engineered fluid transmission lines and high-pressure industrial piping.'}
               </p>
 
-              {/* Minimal Social Links */}
-              <div className="flex items-center gap-1.5 pt-0.5">
+              {/* Social Channels Row (44px Touch Targets) */}
+              <div className="flex items-center gap-2 pt-1">
                 {[
                   { href: 'https://linkedin.com', label: 'LinkedIn', icon: Linkedin },
                   { href: 'https://instagram.com', label: 'Instagram', icon: Instagram },
@@ -7964,81 +8024,29 @@ export default function App() {
                       href={s.href} 
                       target="_blank" 
                       rel="noreferrer" 
-                      className="w-6 h-6 rounded bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] hover:border-white/20 text-slate-400 hover:text-white flex items-center justify-center transition-colors"
+                      className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-slate-900/80 border border-white/[0.08] active:bg-blue-900/30 active:border-blue-500/50 text-slate-400 active:text-blue-300 flex items-center justify-center transition-all cursor-pointer touch-manipulation"
                       aria-label={s.label}
                     >
-                      <Icon className="w-3 h-3 shrink-0" />
+                      <Icon className="w-4 h-4 shrink-0" />
                     </a>
                   );
                 })}
               </div>
             </div>
 
-            {/* COLUMN 2: SERVICES */}
-            <div className="space-y-2.5">
-              <span className="text-[12px] font-semibold text-slate-200 block">
-                {lang === 'fa' ? 'محصولات و خدمات' : 'Services & Products'}
+            {/* 4: DIRECT CONTACT SECTION */}
+            <div className="pt-3 border-t border-white/[0.07] space-y-2">
+              <span className="text-[13.5px] font-bold text-slate-200 tracking-wide block">
+                {lang === 'fa' ? 'ارتباط مستقیم با واحد مهندسی و فروش' : 'Direct Engineering & Sales Contact'}
               </span>
-              
-              <div className="flex flex-col gap-1.5 text-[12px]">
-                {[
-                  { id: 'products', label: lang === 'fa' ? 'لوله‌های فولادی و مانیسمان' : 'Industrial Steel Pipes' },
-                  { id: 'products', label: lang === 'fa' ? 'خطوط پلیمری و پلی‌اتیلن' : 'HDPE Polymer Pipelines' },
-                  { id: 'configurator', label: lang === 'fa' ? 'شبیه‌ساز ۳D و محاسبات' : '3D Pipeline Simulator' },
-                ].map((l, idx) => (
-                  <button
-                    key={`${l.id}-${idx}`}
-                    onClick={() => {
-                      setCurrentPage(l.id as Page);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="text-slate-400 hover:text-white transition-colors w-fit cursor-pointer text-start font-normal"
-                  >
-                    {l.label}
-                  </button>
-                ))}
-              </div>
-            </div>
 
-            {/* COLUMN 3: RESOURCES */}
-            <div className="space-y-2.5">
-              <span className="text-[12px] font-semibold text-slate-200 block">
-                {lang === 'fa' ? 'منابع و استانداردها' : 'Resources'}
-              </span>
-              
-              <div className="flex flex-col gap-1.5 text-[12px]">
-                {[
-                  { id: 'articles', label: lang === 'fa' ? 'مرکز مقالات و دانش فنی' : 'Technical Articles' },
-                  { id: 'projects', label: lang === 'fa' ? 'سوابق و پروژه‌های ملی' : 'Project Track Record' },
-                  { id: 'certifications', label: lang === 'fa' ? 'استانداردها و گواهینامه‌ها' : 'Standards & Certifications' },
-                ].map((l, idx) => (
-                  <button
-                    key={`${l.id}-${idx}`}
-                    onClick={() => {
-                      setCurrentPage(l.id as Page);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className="text-slate-400 hover:text-white transition-colors w-fit cursor-pointer text-start font-normal"
-                  >
-                    {l.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* COLUMN 4: CONTACT */}
-            <div className="space-y-2.5">
-              <span className="text-[12px] font-semibold text-slate-200 block">
-                {lang === 'fa' ? 'ارتباط مستقیم' : 'Contact'}
-              </span>
-              
-              <div className="space-y-2 text-[12px] text-slate-300">
+              <div className="space-y-1 text-slate-300">
                 {/* Phone */}
-                <div className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <div className="flex items-center gap-3 min-h-[44px] py-1">
+                  <Phone className="w-4 h-4 text-blue-400 shrink-0" />
                   <a 
                     href={`tel:${OFFICE_CONTACT.phones[0].replace(/\s+/g, '')}`} 
-                    className="font-mono hover:text-blue-400 transition-colors font-medium text-slate-300"
+                    className="font-mono text-[14px] text-slate-200 active:text-blue-400 transition-colors font-medium touch-manipulation py-2 inline-block"
                     dir="ltr"
                   >
                     {OFFICE_CONTACT.phones[0]}
@@ -8046,32 +8054,487 @@ export default function App() {
                 </div>
 
                 {/* Email */}
-                <div className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                  <a href={`mailto:${OFFICE_CONTACT.emails[0]}`} className="font-mono text-slate-400 hover:text-blue-400 transition-colors">
+                <div className="flex items-center gap-3 min-h-[44px] py-1">
+                  <Mail className="w-4 h-4 text-blue-400 shrink-0" />
+                  <a 
+                    href={`mailto:${OFFICE_CONTACT.emails[0]}`} 
+                    className="font-mono text-[13px] text-slate-300 active:text-blue-400 transition-colors touch-manipulation py-2 inline-block"
+                  >
                     {OFFICE_CONTACT.emails[0]}
                   </a>
                 </div>
 
                 {/* Address */}
-                <div className="flex items-start gap-2 leading-relaxed">
-                  <MapPin className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
-                  <span className="text-[11px] text-slate-400 leading-snug">
+                <div className="flex items-start gap-3 py-2 min-h-[44px] leading-relaxed">
+                  <MapPin className="w-4 h-4 text-blue-400 shrink-0 mt-1" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentPage('contact');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="text-start active:text-blue-300 transition-colors cursor-pointer text-[12.5px] text-slate-400 leading-relaxed flex-1 touch-manipulation"
+                    title={lang === 'fa' ? 'مشاهده روی نقشه در صفحه تماس' : 'View on map in contact page'}
+                  >
                     {lang === 'fa' ? OFFICE_CONTACT.officeAddressFa : OFFICE_CONTACT.officeAddressEn}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 5: IMPORTANT PROFORMA / QUOTATION ACTION */}
+            <div className="pt-3 border-t border-white/[0.07]">
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentPage('cart');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="w-full min-h-[46px] px-4 rounded-lg bg-blue-600/15 active:bg-blue-600/30 border border-blue-500/35 active:border-blue-400 text-blue-300 active:text-white flex items-center justify-between transition-all cursor-pointer shadow-sm"
+              >
+                <div className="flex items-center gap-2.5">
+                  <ShoppingCart className="w-4 h-4 text-blue-400 shrink-0" />
+                  <span className="text-[13.5px] font-semibold tracking-tight">
+                    {lang === 'fa' ? 'ورود به سبد و پیش‌فاکتور رسمی' : 'Proforma RFQ Workspace'}
                   </span>
                 </div>
+                {lang === 'fa' ? (
+                  <ChevronLeft className="w-4 h-4 text-blue-400/80 shrink-0" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-blue-400/80 shrink-0" />
+                )}
+              </button>
+            </div>
+
+            {/* 6 & 7: NAVIGATION GROUPS (ACCORDIONS) */}
+            <div className="pt-2 border-t border-white/[0.07] space-y-1">
+              
+              {/* GROUP A: PRODUCTS & SERVICES */}
+              <div className="border-b border-white/[0.05]">
+                <button
+                  type="button"
+                  onClick={() => setFooterAccordion(footerAccordion === 'services' ? null : 'services')}
+                  className="w-full min-h-[46px] py-2 flex items-center justify-between text-[14px] font-semibold text-slate-200 active:text-white transition-colors cursor-pointer text-start"
+                  aria-expanded={footerAccordion === 'services'}
+                >
+                  <span>{lang === 'fa' ? 'محصولات و خدمات' : 'Services & Products'}</span>
+                  <ChevronDown 
+                    className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
+                      footerAccordion === 'services' ? 'rotate-180 text-blue-400' : ''
+                    }`} 
+                  />
+                </button>
+                
+                <AnimatePresence initial={false}>
+                  {footerAccordion === 'services' && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.15, ease: 'easeInOut' }}
+                      className="overflow-hidden"
+                    >
+                      <div className="flex flex-col gap-1 pb-3 pt-1 text-[13.5px] ps-2.5 border-s-2 border-blue-500/40 ms-1 mb-1.5">
+                        {[
+                          { 
+                            labelFa: 'لوله‌های صنعتی', 
+                            labelEn: 'Industrial Pipes',
+                            action: () => {
+                              setSelectedCategory('industrial');
+                              setFilterType('all');
+                              setFilterMaterial('all');
+                              setFilterUsage('all');
+                              setFilterDiameter('all');
+                              setFilterPressure('all');
+                              setSearchQuery('');
+                              setCurrentPage('products');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          },
+                          { 
+                            labelFa: 'لوله‌های کشاورزی', 
+                            labelEn: 'Agricultural Pipes',
+                            action: () => {
+                              setSelectedCategory('agricultural');
+                              setFilterType('all');
+                              setFilterMaterial('all');
+                              setFilterUsage('all');
+                              setFilterDiameter('all');
+                              setFilterPressure('all');
+                              setSearchQuery('');
+                              setCurrentPage('products');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          },
+                          { 
+                            labelFa: 'شبیه‌ساز و محاسبات', 
+                            labelEn: 'Simulator & Calculations',
+                            action: () => {
+                              setCurrentPage('configurator');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          },
+                        ].map((l, idx) => (
+                          <button
+                            key={`m-serv-${idx}`}
+                            type="button"
+                            onClick={l.action}
+                            className="min-h-[40px] py-2 px-2.5 text-slate-300 active:text-blue-300 transition-colors w-full text-start cursor-pointer font-normal rounded-md active:bg-white/[0.04] flex items-center"
+                          >
+                            {lang === 'fa' ? l.labelFa : l.labelEn}
+                          </button>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* GROUP B: RESOURCES & STANDARDS */}
+              <div className="border-b border-white/[0.05]">
+                <button
+                  type="button"
+                  onClick={() => setFooterAccordion(footerAccordion === 'resources' ? null : 'resources')}
+                  className="w-full min-h-[46px] py-2 flex items-center justify-between text-[14px] font-semibold text-slate-200 active:text-white transition-colors cursor-pointer text-start"
+                  aria-expanded={footerAccordion === 'resources'}
+                >
+                  <span>{lang === 'fa' ? 'منابع و استانداردها' : 'Resources & Standards'}</span>
+                  <ChevronDown 
+                    className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
+                      footerAccordion === 'resources' ? 'rotate-180 text-blue-400' : ''
+                    }`} 
+                  />
+                </button>
+                
+                <AnimatePresence initial={false}>
+                  {footerAccordion === 'resources' && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.15, ease: 'easeInOut' }}
+                      className="overflow-hidden"
+                    >
+                      <div className="flex flex-col gap-1 pb-3 pt-1 text-[13.5px] ps-2.5 border-s-2 border-blue-500/40 ms-1 mb-1.5">
+                        {[
+                          { 
+                            labelFa: 'مرکز مقالات و دانش فنی', 
+                            labelEn: 'Technical Articles',
+                            action: () => {
+                              setActiveArticle(null);
+                              setCurrentPage('articles');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          },
+                          { 
+                            labelFa: 'سوابق و پروژه‌های ملی', 
+                            labelEn: 'Project Track Record',
+                            action: () => {
+                              setCurrentPage('projects');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          },
+                          { 
+                            labelFa: 'استانداردها و گواهینامه‌ها', 
+                            labelEn: 'Standards & Certifications',
+                            action: () => {
+                              setCurrentPage('certifications');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          },
+                          { 
+                            labelFa: 'درباره شرکت کاسپین صنعت زال', 
+                            labelEn: 'About Caspian Sanat Zal',
+                            action: () => {
+                              setCurrentPage('about');
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }
+                          },
+                        ].map((l, idx) => (
+                          <button
+                            key={`m-res-${idx}`}
+                            type="button"
+                            onClick={l.action}
+                            className="min-h-[40px] py-2 px-2.5 text-slate-300 active:text-blue-300 transition-colors w-full text-start cursor-pointer font-normal rounded-md active:bg-white/[0.04] flex items-center"
+                          >
+                            {lang === 'fa' ? l.labelFa : l.labelEn}
+                          </button>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+            </div>
+
+            {/* 8: LEGAL & COPYRIGHT BAR */}
+            <div className="border-t border-white/[0.07] pt-3.5 pb-1 text-[12px] text-slate-500 text-center space-y-1">
+              <div>
+                © {new Date().getFullYear()} {lang === 'fa' ? 'کاسپین صنعت زال. کلیه حقوق محفوظ است.' : 'Caspian Sanat Zal. All rights reserved.'}
+              </div>
+              <div className="text-[11px] text-slate-600 font-normal">
+                {lang === 'fa' ? 'طراحی و مهندسی خطوط انتقال سیالات صنعتی' : 'Industrial Fluid Transmission Engineering'}
               </div>
             </div>
 
           </div>
 
-          {/* THIN DIVIDER & MINIMAL COPYRIGHT ROW */}
-          <div className="border-t border-white/[0.06] mt-6 pt-4 flex flex-col sm:flex-row justify-between items-center gap-2 text-[11px] text-slate-500 text-center">
-            <div>
-              © {new Date().getFullYear()} {lang === 'fa' ? 'کاسپین صنعت زال. کلیه حقوق محفوظ است.' : 'Caspian Sanat Zal. All rights reserved.'}
+          {/* ========================================================================= */}
+          {/* 2. DESKTOP/TABLET FOOTER (4-COLUMN ENTERPRISE GRID ARCHITECTURE)          */}
+          {/* ========================================================================= */}
+          <div className="hidden sm:block">
+            <div className="grid grid-cols-2 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+              
+              {/* COLUMN 1: COMPANY / BRAND (4 COLS ON LG) */}
+              <div className="lg:col-span-4 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCurrentPage('home');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="flex items-center gap-2.5 text-start cursor-pointer group"
+                  aria-label={lang === 'fa' ? 'رفتن به صفحه اصلی' : 'Go to Homepage'}
+                >
+                  <img 
+                    src="/src/assets/images/caspian_brand_logo_1784761818058.jpg" 
+                    alt="Caspian Sanat Zaal Logo" 
+                    className="w-7 h-7 rounded object-contain bg-white p-0.5 border border-white/20 group-hover:border-blue-400/50 transition-colors shrink-0" 
+                    referrerPolicy="no-referrer"
+                  />
+                  <span className="text-[14.5px] font-bold text-white group-hover:text-blue-300 transition-colors tracking-tight leading-tight">
+                    {lang === 'fa' ? 'کاسپین صنعت زال' : 'Caspian Sanat Zal'}
+                  </span>
+                </button>
+                
+                <p className="text-[12px] text-slate-400 leading-relaxed font-normal max-w-xs">
+                  {lang === 'fa' 
+                    ? 'طراحی، تولید و مهندسی خطوط انتقال صنعتی سیالات و لوله‌های فشار قوی فولادی و پلیمری.'
+                    : 'Engineered fluid transmission lines, heavy industrial piping, and precision polymer infrastructure.'}
+                </p>
+
+                {/* Refined Small Social Icon Buttons */}
+                <div className="flex items-center gap-1.5 pt-1">
+                  {[
+                    { href: 'https://linkedin.com', label: 'LinkedIn', icon: Linkedin },
+                    { href: 'https://instagram.com', label: 'Instagram', icon: Instagram },
+                    { href: 'https://telegram.org', label: 'Telegram', icon: Send },
+                  ].map((s) => {
+                    const Icon = s.icon;
+                    return (
+                      <a 
+                        key={s.label}
+                        href={s.href} 
+                        target="_blank" 
+                        rel="noreferrer" 
+                        className="w-6.5 h-6.5 rounded bg-white/[0.04] hover:bg-blue-600/20 border border-white/[0.08] hover:border-blue-500/40 text-slate-400 hover:text-blue-300 flex items-center justify-center transition-all"
+                        aria-label={s.label}
+                      >
+                        <Icon className="w-3 h-3 shrink-0" />
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* COLUMN 2: PRODUCTS & SERVICES (3 COLS ON LG) */}
+              <div className="lg:col-span-3 space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1 h-3 rounded-full bg-blue-500/80 shrink-0" />
+                  <span className="text-[12.5px] font-bold text-slate-100 tracking-wide">
+                    {lang === 'fa' ? 'محصولات و خدمات' : 'Services & Products'}
+                  </span>
+                </div>
+                
+                <div className="flex flex-col gap-1 text-[12px]">
+                  {[
+                    { 
+                      labelFa: 'لوله‌های صنعتی', 
+                      labelEn: 'Industrial Pipes',
+                      action: () => {
+                        setSelectedCategory('industrial');
+                        setFilterType('all');
+                        setFilterMaterial('all');
+                        setFilterUsage('all');
+                        setFilterDiameter('all');
+                        setFilterPressure('all');
+                        setSearchQuery('');
+                        setCurrentPage('products');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    },
+                    { 
+                      labelFa: 'لوله‌های کشاورزی', 
+                      labelEn: 'Agricultural Pipes',
+                      action: () => {
+                        setSelectedCategory('agricultural');
+                        setFilterType('all');
+                        setFilterMaterial('all');
+                        setFilterUsage('all');
+                        setFilterDiameter('all');
+                        setFilterPressure('all');
+                        setSearchQuery('');
+                        setCurrentPage('products');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    },
+                    { 
+                      labelFa: 'شبیه‌ساز و محاسبات', 
+                      labelEn: 'Simulator & Calculations',
+                      action: () => {
+                        setCurrentPage('configurator');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    },
+                  ].map((l, idx) => (
+                    <button
+                      key={`d-serv-${idx}`}
+                      type="button"
+                      onClick={l.action}
+                      className="text-slate-400 hover:text-slate-100 transition-colors w-fit cursor-pointer text-start font-normal py-0.5 focus:outline-none focus:text-blue-300"
+                    >
+                      {lang === 'fa' ? l.labelFa : l.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* COLUMN 3: RESOURCES & STANDARDS (2.5 COLS ON LG) */}
+              <div className="lg:col-span-2 space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1 h-3 rounded-full bg-blue-500/80 shrink-0" />
+                  <span className="text-[12.5px] font-bold text-slate-100 tracking-wide">
+                    {lang === 'fa' ? 'منابع و استانداردها' : 'Resources & Standards'}
+                  </span>
+                </div>
+                
+                <div className="flex flex-col gap-1 text-[12px]">
+                  {[
+                    { 
+                      labelFa: 'مرکز مقالات و دانش فنی', 
+                      labelEn: 'Technical Articles',
+                      action: () => {
+                        setActiveArticle(null);
+                        setCurrentPage('articles');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    },
+                    { 
+                      labelFa: 'سوابق و پروژه‌های ملی', 
+                      labelEn: 'Project Track Record',
+                      action: () => {
+                        setCurrentPage('projects');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    },
+                    { 
+                      labelFa: 'استانداردها و گواهینامه‌ها', 
+                      labelEn: 'Standards & Certifications',
+                      action: () => {
+                        setCurrentPage('certifications');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    },
+                    { 
+                      labelFa: 'درباره شرکت کاسپین صنعت زال', 
+                      labelEn: 'About Caspian Sanat Zal',
+                      action: () => {
+                        setCurrentPage('about');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    },
+                  ].map((l, idx) => (
+                    <button
+                      key={`d-res-${idx}`}
+                      type="button"
+                      onClick={l.action}
+                      className="text-slate-400 hover:text-slate-100 transition-colors w-fit cursor-pointer text-start font-normal py-0.5 focus:outline-none focus:text-blue-300"
+                    >
+                      {lang === 'fa' ? l.labelFa : l.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* COLUMN 4: DIRECT CONTACT & RFQ (3 COLS ON LG) */}
+              <div className="lg:col-span-3 space-y-2.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1 h-3 rounded-full bg-blue-500/80 shrink-0" />
+                  <span className="text-[12.5px] font-bold text-slate-100 tracking-wide">
+                    {lang === 'fa' ? 'ارتباط مستقیم و پیش‌فاکتور' : 'Contact & RFQ'}
+                  </span>
+                </div>
+                
+                <div className="space-y-2 text-[12px] text-slate-300">
+                  {/* Phone */}
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                    <a 
+                      href={`tel:${OFFICE_CONTACT.phones[0].replace(/\s+/g, '')}`} 
+                      className="font-mono hover:text-blue-300 transition-colors font-medium text-slate-300"
+                      dir="ltr"
+                    >
+                      {OFFICE_CONTACT.phones[0]}
+                    </a>
+                  </div>
+
+                  {/* Email */}
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                    <a href={`mailto:${OFFICE_CONTACT.emails[0]}`} className="font-mono text-slate-400 hover:text-blue-300 transition-colors text-[11.5px]">
+                      {OFFICE_CONTACT.emails[0]}
+                    </a>
+                  </div>
+
+                  {/* Address */}
+                  <div className="flex items-start gap-2 leading-relaxed">
+                    <MapPin className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentPage('contact');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="text-start hover:text-blue-300 transition-colors cursor-pointer text-[11px] text-slate-400 leading-snug flex-1 focus:outline-none"
+                      title={lang === 'fa' ? 'مشاهده روی نقشه در صفحه تماس' : 'View on map in contact page'}
+                    >
+                      {lang === 'fa' ? OFFICE_CONTACT.officeAddressFa : OFFICE_CONTACT.officeAddressEn}
+                    </button>
+                  </div>
+
+                  {/* Refined Proforma Action */}
+                  <div className="pt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCurrentPage('cart');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-blue-400 hover:text-blue-300 transition-colors cursor-pointer group"
+                    >
+                      <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+                      <span>{lang === 'fa' ? 'ورود به سبد و پیش‌فاکتور رسمی' : 'Proforma RFQ Workspace'}</span>
+                      {lang === 'fa' ? (
+                        <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
             </div>
-            <div className="text-[11px] text-slate-500">
-              {lang === 'fa' ? 'طراحی و مهندسی خطوط انتقال سیالات صنعتی' : 'Industrial Fluid Transmission Engineering'}
+
+            {/* THIN DIVIDER & MINIMAL COPYRIGHT ROW */}
+            <div className="border-t border-white/[0.06] mt-6 pt-3.5 flex flex-col sm:flex-row justify-between items-center gap-2 text-[11px] text-slate-500 text-center">
+              <div>
+                © {new Date().getFullYear()} {lang === 'fa' ? 'کاسپین صنعت زال. کلیه حقوق محفوظ است.' : 'Caspian Sanat Zal. All rights reserved.'}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {lang === 'fa' ? 'طراحی و مهندسی خطوط انتقال سیالات صنعتی' : 'Industrial Fluid Transmission Engineering'}
+              </div>
             </div>
           </div>
 
